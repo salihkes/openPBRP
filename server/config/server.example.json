@@ -1,0 +1,27 @@
+{
+  "host": "127.0.0.1",
+  "port": 2053,
+  "title": "Open Polandball Roleplay",
+  "origins": ["http://127.0.0.1:2053", "http://localhost:2053"],
+  "trusted_proxies": ["127.0.0.1", "::1"],
+  "secure_cookies": false,
+  "capacity": 200,
+  "sockets_per_ip": 8,
+  "send_queue": 256,
+  "observers": false,
+  "max_observers": 50,
+  "observers_per_ip": 2,
+  "body": "earth",
+  "radius": 637.494,
+  "spawn": {"latitude": 38.9074, "longitude": 30.614, "altitude": 2.0, "scatter": 6.0, "heading": 0.0},
+  "max_speed": 14.0,
+  "default_flag": "blank",
+  "plugins": [],
+  "argon2": {"time_cost": 3, "memory_kib": 65536, "parallelism": 4},
+  "rate_limits": {
+    "attempts_per_account": [10, 300],
+    "attempts_per_ip": [40, 300],
+    "attempts_total": [600, 300],
+    "registrations_per_ip": [5, 86400]
+  }
+}

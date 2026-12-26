@@ -1,0 +1,146 @@
+/* The page around the game canvas and the loading screen shown before the engine starts. */
+html, body, #canvas {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+body {
+  color: white;
+  background-color: #0084c5;
+  overflow: hidden;
+  touch-action: none;
+}
+
+#canvas {
+  display: block;
+}
+
+#canvas:focus {
+  outline: none;
+}
+
+#status, #status-splash, #status-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+#status, #status-splash {
+  top: 0;
+  bottom: 0;
+}
+
+#status {
+  background-color: #0084c5;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  visibility: hidden;
+}
+
+#status-splash {
+  max-height: 100%;
+  max-width: 100%;
+  margin: auto;
+}
+
+#status-splash.show-image--false {
+  display: none;
+}
+
+#status-splash.fullsize--true {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+  image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+  display: none;
+}
+
+#status-progress {
+  bottom: 10%;
+  width: 50%;
+  margin: 0 auto;
+  accent-color: #ffda58;
+}
+
+#status-notice {
+  background-color: #ff7900;
+  border-radius: 0.5rem;
+  border: 2px solid #ffda58;
+  color: black;
+  font-family: Arimo, Arial, sans-serif;
+  line-height: 1.3;
+  margin: 0 2rem;
+  overflow: hidden;
+  padding: 1rem;
+  text-align: center;
+  z-index: 1;
+}
+
+.web-paste-sink, .web-form-hidden {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  border: 0;
+  padding: 0;
+}
+
+.web-form-clip {
+  position: fixed;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  z-index: 10;
+}
+
+.web-form {
+  margin: 0;
+  padding: 0;
+}
+
+.web-form-field {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: auto;
+  background-color: #055688;
+  border: 2px solid #00b8e5;
+  color: #ffffff;
+  caret-color: #ffffff;
+  font-family: Arimo, Arial, sans-serif;
+  outline: none;
+}
+
+.web-form-field:focus {
+  border-color: #ffda58;
+}
+
+.web-form-field::selection {
+  background-color: #008fd0;
+  color: #ffffff;
+}
+
+.web-form-field:disabled {
+  background-color: #0066a4;
+  border-color: #034b78;
+  opacity: 0.85;
+}
+
+.web-form-field:-webkit-autofill,
+.web-form-field:-webkit-autofill:hover,
+.web-form-field:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #055688 inset;
+  -webkit-text-fill-color: #ffffff;
+  caret-color: #ffffff;
+}

@@ -1,0 +1,186 @@
+{
+	"frame": "ICRS equatorial, equinox J2000.0",
+	"units": {
+		"distance_ly": "light-years",
+		"period_days": "days",
+		"semi_major_axis_au": "astronomical units",
+		"radius_earths": "Earth radii",
+		"radius_suns": "solar radii",
+		"mass_suns": "solar masses",
+		"transit_epoch_bjd": "Barycentric Julian Date of a mid-transit"
+	},
+	"field": {
+		"name": "Kepler field",
+		"ra_deg": 290.66667,
+		"dec_deg": 44.5,
+		"area_sq_deg": 115.0
+	},
+	"systems": [
+		{
+			"name": "Kepler-10", "archive_name": "Kepler-10", "ra_deg": 285.6793, "dec_deg": 50.24148, "distance_ly": 605.0, "magnitude": 11.04, "spectral_type": null, "teff_k": 5708.0, "radius_suns": 1.065, "mass_suns": 0.91, "star_count": 1, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 0.837491, "semi_major_axis_au": 0.01685, "radius_earths": 1.47, "eccentricity": 0.0, "inclination_deg": 84.8, "transit_epoch_bjd": 2455034.08687, "equilibrium_temp_k": 2188.0, "discovered": 2011},
+				{"letter": "c", "period_days": 45.294301, "semi_major_axis_au": 0.241, "radius_earths": 2.355, "eccentricity": 0.136, "inclination_deg": 89.623, "transit_epoch_bjd": 2455062.26648, "equilibrium_temp_k": 579.0, "discovered": 2011},
+				{"letter": "d", "period_days": 151.06, "semi_major_axis_au": 0.5379, "radius_earths": 3.49, "eccentricity": 0.19, "inclination_deg": null, "transit_epoch_bjd": 2457165.4, "equilibrium_temp_k": 387.0, "discovered": 2023}
+			]
+		},
+		{
+			"name": "Kepler-11", "archive_name": "Kepler-11", "ra_deg": 297.11509, "dec_deg": 41.90911, "distance_ly": 2108.1, "magnitude": 13.82, "spectral_type": null, "teff_k": 5663.0, "radius_suns": 1.065, "mass_suns": 0.961, "star_count": 1, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 10.3039, "semi_major_axis_au": 0.091, "radius_earths": 1.8, "eccentricity": 0.045, "inclination_deg": 89.64, "transit_epoch_bjd": 2455589.7378, "equilibrium_temp_k": 849.0, "discovered": 2010},
+				{"letter": "c", "period_days": 13.0241, "semi_major_axis_au": 0.107, "radius_earths": 2.87, "eccentricity": 0.026, "inclination_deg": 89.59, "transit_epoch_bjd": 2455583.3494, "equilibrium_temp_k": 786.0, "discovered": 2010},
+				{"letter": "d", "period_days": 22.6845, "semi_major_axis_au": 0.155, "radius_earths": 3.12, "eccentricity": 0.004, "inclination_deg": 89.67, "transit_epoch_bjd": 2455594.0069, "equilibrium_temp_k": 653.0, "discovered": 2010},
+				{"letter": "e", "period_days": 31.9996, "semi_major_axis_au": 0.195, "radius_earths": 4.19, "eccentricity": 0.012, "inclination_deg": 88.89, "transit_epoch_bjd": 2455595.0755, "equilibrium_temp_k": 582.0, "discovered": 2010},
+				{"letter": "f", "period_days": 46.6888, "semi_major_axis_au": 0.25, "radius_earths": 2.49, "eccentricity": 0.013, "inclination_deg": 89.47, "transit_epoch_bjd": 2455618.271, "equilibrium_temp_k": 513.0, "discovered": 2010},
+				{"letter": "g", "period_days": 118.3807, "semi_major_axis_au": 0.466, "radius_earths": 3.33, "eccentricity": null, "inclination_deg": 89.87, "transit_epoch_bjd": 2455593.8021, "equilibrium_temp_k": 376.0, "discovered": 2010}
+			]
+		},
+		{
+			"name": "Kepler-16", "archive_name": "Kepler-16", "ra_deg": 289.07583, "dec_deg": 51.75723, "distance_ly": 244.9, "magnitude": 12.14, "spectral_type": null, "teff_k": 4450.0, "radius_suns": 0.649, "mass_suns": 0.69, "star_count": 2, "circumbinary": true,
+			"planets": [
+				{"letter": "b", "period_days": 228.776, "semi_major_axis_au": 0.7048, "radius_earths": 8.449, "eccentricity": 0.0069, "inclination_deg": 90.032, "transit_epoch_bjd": 2455212.12316, "equilibrium_temp_k": 206.0, "discovered": 2011}
+			]
+		},
+		{
+			"name": "Kepler-20", "archive_name": "Kepler-20", "ra_deg": 287.69799, "dec_deg": 42.33858, "distance_ly": 921.6, "magnitude": 12.61, "spectral_type": null, "teff_k": 5495.0, "radius_suns": 0.916, "mass_suns": 0.929, "star_count": 2, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 3.696105, "semi_major_axis_au": 0.04565, "radius_earths": 1.773, "eccentricity": null, "inclination_deg": 87.36, "transit_epoch_bjd": 2454967.50225, "equilibrium_temp_k": 1187.0, "discovered": 2011},
+				{"letter": "c", "period_days": 10.854077, "semi_major_axis_au": 0.0936, "radius_earths": 2.894, "eccentricity": null, "inclination_deg": 89.815, "transit_epoch_bjd": 2454971.60886, "equilibrium_temp_k": 828.0, "discovered": 2011},
+				{"letter": "d", "period_days": 77.611455, "semi_major_axis_au": 0.3474, "radius_earths": 2.606, "eccentricity": null, "inclination_deg": 89.708, "transit_epoch_bjd": 2454997.7296, "equilibrium_temp_k": 430.0, "discovered": 2011},
+				{"letter": "e", "period_days": 6.098488, "semi_major_axis_au": 0.0637, "radius_earths": 0.821, "eccentricity": null, "inclination_deg": 87.63, "transit_epoch_bjd": 2454968.93956, "equilibrium_temp_k": 1004.0, "discovered": 2011},
+				{"letter": "f", "period_days": 19.578328, "semi_major_axis_au": 0.1387, "radius_earths": 0.952, "eccentricity": null, "inclination_deg": 88.788, "transit_epoch_bjd": 2454968.19883, "equilibrium_temp_k": 681.0, "discovered": 2011},
+				{"letter": "g", "period_days": 34.94, "semi_major_axis_au": 0.2055, "radius_earths": 4.71, "eccentricity": 0.15, "inclination_deg": null, "transit_epoch_bjd": null, "equilibrium_temp_k": 524.0, "discovered": 2016}
+			]
+		},
+		{
+			"name": "Kepler-22", "archive_name": "Kepler-22", "ra_deg": 289.21721, "dec_deg": 47.88414, "distance_ly": 634.8, "magnitude": 11.75, "spectral_type": "G5 V", "teff_k": 5596.0, "radius_suns": 0.869, "mass_suns": 0.857, "star_count": 1, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 289.863876, "semi_major_axis_au": 0.812, "radius_earths": 2.1, "eccentricity": null, "inclination_deg": 89.764, "transit_epoch_bjd": 2454966.7001, "equilibrium_temp_k": 279.0, "discovered": 2011}
+			]
+		},
+		{
+			"name": "Kepler-36", "archive_name": "Kepler-36", "ra_deg": 291.25019, "dec_deg": 49.23181, "distance_ly": 1722.0, "magnitude": 11.94, "spectral_type": null, "teff_k": 5979.0, "radius_suns": 1.634, "mass_suns": 1.034, "star_count": 1, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 13.86825, "semi_major_axis_au": 0.11419, "radius_earths": 1.498, "eccentricity": 0.0, "inclination_deg": 90.01, "transit_epoch_bjd": 2454974.6491, "equilibrium_temp_k": 978.0, "discovered": 2012},
+				{"letter": "c", "period_days": 16.21865, "semi_major_axis_au": 0.12692, "radius_earths": 3.679, "eccentricity": 0.0, "inclination_deg": 89.36, "transit_epoch_bjd": 2455004.67741, "equilibrium_temp_k": 928.0, "discovered": 2012}
+			]
+		},
+		{
+			"name": "Kepler-37", "archive_name": "Kepler-37", "ra_deg": 284.05925, "dec_deg": 44.51837, "distance_ly": 208.5, "magnitude": 9.77, "spectral_type": null, "teff_k": 5357.0, "radius_suns": 0.789, "mass_suns": 0.79, "star_count": 1, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 13.36702, "semi_major_axis_au": 0.1019, "radius_earths": 0.31, "eccentricity": null, "inclination_deg": 88.63, "transit_epoch_bjd": 2455017.0473, "equilibrium_temp_k": 718.0, "discovered": 2013},
+				{"letter": "c", "period_days": 21.301848, "semi_major_axis_au": 0.139, "radius_earths": 0.755, "eccentricity": null, "inclination_deg": 89.07, "transit_epoch_bjd": 2455024.83997, "equilibrium_temp_k": 615.0, "discovered": 2013},
+				{"letter": "d", "period_days": 39.792262, "semi_major_axis_au": 0.2109, "radius_earths": 2.03, "eccentricity": null, "inclination_deg": 89.335, "transit_epoch_bjd": 2455008.24982, "equilibrium_temp_k": 499.0, "discovered": 2013},
+				{"letter": "e", "period_days": 51.196, "semi_major_axis_au": 0.25, "radius_earths": 0.37, "eccentricity": 0.0, "inclination_deg": 89.95, "transit_epoch_bjd": 2455028.73, "equilibrium_temp_k": 401.0, "discovered": 2014}
+			]
+		},
+		{
+			"name": "Kepler-47", "archive_name": "Kepler-47", "ra_deg": 295.29789, "dec_deg": 46.92043, "distance_ly": 3343.2, "magnitude": 15.31, "spectral_type": null, "teff_k": 5636.0, "radius_suns": 0.936, "mass_suns": 0.957, "star_count": 2, "circumbinary": true,
+			"planets": [
+				{"letter": "b", "period_days": 49.4643, "semi_major_axis_au": 0.2877, "radius_earths": 3.05, "eccentricity": 0.021, "inclination_deg": 89.752, "transit_epoch_bjd": 2454968.6427, "equilibrium_temp_k": 490.0, "discovered": 2012},
+				{"letter": "c", "period_days": 303.227, "semi_major_axis_au": 0.9638, "radius_earths": 4.65, "eccentricity": 0.044, "inclination_deg": 90.192, "transit_epoch_bjd": 2454944.362, "equilibrium_temp_k": 268.0, "discovered": 2012},
+				{"letter": "d", "period_days": 187.366, "semi_major_axis_au": 0.6992, "radius_earths": 7.04, "eccentricity": 0.024, "inclination_deg": 90.395, "transit_epoch_bjd": 2455045.428, "equilibrium_temp_k": 314.0, "discovered": 2019}
+			]
+		},
+		{
+			"name": "Kepler-62", "archive_name": "Kepler-62", "ra_deg": 283.21256, "dec_deg": 45.3497, "distance_ly": 981.3, "magnitude": 13.96, "spectral_type": "K2 V", "teff_k": 4925.0, "radius_suns": 0.64, "mass_suns": 0.69, "star_count": 1, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 5.714932, "semi_major_axis_au": 0.0553, "radius_earths": 1.31, "eccentricity": 0.0, "inclination_deg": 89.2, "transit_epoch_bjd": 2455003.9189, "equilibrium_temp_k": 750.0, "discovered": 2013},
+				{"letter": "c", "period_days": 12.4417, "semi_major_axis_au": 0.0929, "radius_earths": 0.54, "eccentricity": 0.0, "inclination_deg": 89.7, "transit_epoch_bjd": 2454967.651, "equilibrium_temp_k": 578.0, "discovered": 2013},
+				{"letter": "d", "period_days": 18.16406, "semi_major_axis_au": 0.12, "radius_earths": 1.95, "eccentricity": 0.0, "inclination_deg": 89.7, "transit_epoch_bjd": 2455013.8117, "equilibrium_temp_k": 510.0, "discovered": 2013},
+				{"letter": "e", "period_days": 122.3874, "semi_major_axis_au": 0.427, "radius_earths": 1.61, "eccentricity": 0.0, "inclination_deg": 89.98, "transit_epoch_bjd": 2454983.404, "equilibrium_temp_k": 270.0, "discovered": 2013},
+				{"letter": "f", "period_days": 267.291, "semi_major_axis_au": 0.718, "radius_earths": 1.41, "eccentricity": 0.0, "inclination_deg": 89.9, "transit_epoch_bjd": 2455422.71, "equilibrium_temp_k": 208.0, "discovered": 2013}
+			]
+		},
+		{
+			"name": "Kepler-69", "archive_name": "Kepler-69", "ra_deg": 293.2609, "dec_deg": 44.86887, "distance_ly": 2383.0, "magnitude": 13.87, "spectral_type": "G4 V", "teff_k": 5638.0, "radius_suns": 0.93, "mass_suns": 0.81, "star_count": 1, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 13.722341, "semi_major_axis_au": 0.094, "radius_earths": 2.24, "eccentricity": 0.16, "inclination_deg": 89.62, "transit_epoch_bjd": 2454970.8414, "equilibrium_temp_k": 779.0, "discovered": 2013},
+				{"letter": "c", "period_days": 242.4613, "semi_major_axis_au": 0.64, "radius_earths": 1.71, "eccentricity": 0.14, "inclination_deg": 89.85, "transit_epoch_bjd": 2454983.87, "equilibrium_temp_k": 299.0, "discovered": 2013}
+			]
+		},
+		{
+			"name": "Kepler-90", "archive_name": "KOI-351", "ra_deg": 284.43346, "dec_deg": 49.30512, "distance_ly": 2766.6, "magnitude": 13.88, "spectral_type": null, "teff_k": 6080.0, "radius_suns": 1.2, "mass_suns": 1.2, "star_count": 1, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 7.008151, "semi_major_axis_au": 0.074, "radius_earths": 1.31, "eccentricity": 0.0, "inclination_deg": 89.4, "transit_epoch_bjd": 2454970.6906, "equilibrium_temp_k": 1062.0, "discovered": 2013},
+				{"letter": "c", "period_days": 8.719375, "semi_major_axis_au": 0.089, "radius_earths": 1.19, "eccentricity": 0.0, "inclination_deg": 89.68, "transit_epoch_bjd": 2454972.5687, "equilibrium_temp_k": 987.0, "discovered": 2013},
+				{"letter": "d", "period_days": 59.73667, "semi_major_axis_au": 0.32, "radius_earths": 2.87, "eccentricity": 0.0, "inclination_deg": 89.71, "transit_epoch_bjd": 2454991.9656, "equilibrium_temp_k": 520.0, "discovered": 2013},
+				{"letter": "e", "period_days": 91.93913, "semi_major_axis_au": 0.42, "radius_earths": 2.66, "eccentricity": 0.0, "inclination_deg": 89.79, "transit_epoch_bjd": 2454967.3127, "equilibrium_temp_k": 450.0, "discovered": 2013},
+				{"letter": "f", "period_days": 124.9144, "semi_major_axis_au": 0.48, "radius_earths": 2.88, "eccentricity": 0.0, "inclination_deg": 89.77, "transit_epoch_bjd": 2455087.704, "equilibrium_temp_k": 407.0, "discovered": 2013},
+				{"letter": "g", "period_days": 210.73514, "semi_major_axis_au": 0.71704, "radius_earths": 7.718, "eccentricity": 0.0292, "inclination_deg": 89.92, "transit_epoch_bjd": 2454979.97608, "equilibrium_temp_k": 342.0, "discovered": 2013},
+				{"letter": "h", "period_days": 331.60296, "semi_major_axis_au": 0.97062, "radius_earths": 11.252, "eccentricity": 0.0276, "inclination_deg": 89.927, "transit_epoch_bjd": 2454973.50056, "equilibrium_temp_k": 294.0, "discovered": 2013},
+				{"letter": "i", "period_days": 14.44912, "semi_major_axis_au": 0.12014, "radius_earths": 1.32, "eccentricity": 0.0, "inclination_deg": 89.2, "transit_epoch_bjd": 2455644.3488, "equilibrium_temp_k": 709.0, "discovered": 2017}
+			]
+		},
+		{
+			"name": "Kepler-138", "archive_name": "Kepler-138", "ra_deg": 290.38141, "dec_deg": 43.29306, "distance_ly": 218.1, "magnitude": 13.04, "spectral_type": "M1 V", "teff_k": 3841.0, "radius_suns": 0.535, "mass_suns": 0.535, "star_count": 1, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 10.3134, "semi_major_axis_au": 0.0753, "radius_earths": 0.64, "eccentricity": 0.02, "inclination_deg": 88.67, "transit_epoch_bjd": 2454956.236, "equilibrium_temp_k": 452.0, "discovered": 2014},
+				{"letter": "c", "period_days": 13.7815, "semi_major_axis_au": 0.0913, "radius_earths": 1.51, "eccentricity": 0.017, "inclination_deg": 89.02, "transit_epoch_bjd": 2454955.7288, "equilibrium_temp_k": 410.0, "discovered": 2014},
+				{"letter": "d", "period_days": 23.0923, "semi_major_axis_au": 0.1288, "radius_earths": 1.51, "eccentricity": 0.01, "inclination_deg": 89.04, "transit_epoch_bjd": 2454957.816, "equilibrium_temp_k": 345.0, "discovered": 2014},
+				{"letter": "e", "period_days": 38.23, "semi_major_axis_au": 0.1803, "radius_earths": 0.797, "eccentricity": 0.112, "inclination_deg": 88.53, "transit_epoch_bjd": null, "equilibrium_temp_k": 292.0, "discovered": 2022}
+			]
+		},
+		{
+			"name": "Kepler-186", "archive_name": "Kepler-186", "ra_deg": 298.65274, "dec_deg": 43.95499, "distance_ly": 579.2, "magnitude": 15.14, "spectral_type": "M1", "teff_k": 3788.0, "radius_suns": 0.472, "mass_suns": 0.478, "star_count": 1, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 3.886791, "semi_major_axis_au": 0.0343, "radius_earths": 1.07, "eccentricity": 0.0, "inclination_deg": 89.6, "transit_epoch_bjd": 2454966.3304, "equilibrium_temp_k": 571.0, "discovered": 2014},
+				{"letter": "c", "period_days": 7.267302, "semi_major_axis_au": 0.0451, "radius_earths": 1.25, "eccentricity": 0.0, "inclination_deg": 89.9, "transit_epoch_bjd": 2455007.3142, "equilibrium_temp_k": 464.0, "discovered": 2014},
+				{"letter": "d", "period_days": 13.342996, "semi_major_axis_au": 0.0781, "radius_earths": 1.4, "eccentricity": 0.0, "inclination_deg": 89.1, "transit_epoch_bjd": 2455009.9045, "equilibrium_temp_k": 379.0, "discovered": 2014},
+				{"letter": "e", "period_days": 22.407704, "semi_major_axis_au": 0.11, "radius_earths": 1.27, "eccentricity": 0.0, "inclination_deg": 89.84, "transit_epoch_bjd": 2454986.8006, "equilibrium_temp_k": 319.0, "discovered": 2014},
+				{"letter": "f", "period_days": 129.9441, "semi_major_axis_au": 0.432, "radius_earths": 1.17, "eccentricity": null, "inclination_deg": 89.96, "transit_epoch_bjd": 2455789.494, "equilibrium_temp_k": 177.0, "discovered": 2014}
+			]
+		},
+		{
+			"name": "Kepler-296", "archive_name": "Kepler-296", "ra_deg": 286.54003, "dec_deg": 49.43726, "distance_ly": 544.7, "magnitude": 16.36, "spectral_type": "M2 V", "teff_k": 3740.0, "radius_suns": 0.48, "mass_suns": 0.498, "star_count": 2, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 10.864384, "semi_major_axis_au": 0.079, "radius_earths": 1.61, "eccentricity": null, "inclination_deg": 88.58, "transit_epoch_bjd": 2454964.1285, "equilibrium_temp_k": 495.0, "discovered": 2014},
+				{"letter": "c", "period_days": 5.841637, "semi_major_axis_au": 0.0521, "radius_earths": 2.0, "eccentricity": null, "inclination_deg": 89.94, "transit_epoch_bjd": 2454968.9229, "equilibrium_temp_k": 606.0, "discovered": 2014},
+				{"letter": "d", "period_days": 19.850291, "semi_major_axis_au": 0.118, "radius_earths": 2.09, "eccentricity": null, "inclination_deg": 89.77, "transit_epoch_bjd": 2454966.6496, "equilibrium_temp_k": 403.0, "discovered": 2014},
+				{"letter": "e", "period_days": 34.14211, "semi_major_axis_au": 0.169, "radius_earths": 1.53, "eccentricity": null, "inclination_deg": 89.89, "transit_epoch_bjd": 2454969.035, "equilibrium_temp_k": 337.0, "discovered": 2014},
+				{"letter": "f", "period_days": 63.33627, "semi_major_axis_au": 0.255, "radius_earths": 1.8, "eccentricity": null, "inclination_deg": 89.95, "transit_epoch_bjd": 2454995.6069, "equilibrium_temp_k": 274.0, "discovered": 2014}
+			]
+		},
+		{
+			"name": "Kepler-438", "archive_name": "Kepler-438", "ra_deg": 281.64572, "dec_deg": 41.95107, "distance_ly": 639.1, "magnitude": 15.1, "spectral_type": null, "teff_k": 3748.0, "radius_suns": 0.52, "mass_suns": 0.544, "star_count": 1, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 35.23319, "semi_major_axis_au": 0.166, "radius_earths": 1.12, "eccentricity": null, "inclination_deg": 89.86, "transit_epoch_bjd": 2455673.0307, "equilibrium_temp_k": 288.0, "discovered": 2015}
+			]
+		},
+		{
+			"name": "Kepler-442", "archive_name": "Kepler-442", "ra_deg": 285.3666, "dec_deg": 39.28007, "distance_ly": 1193.6, "magnitude": 15.32, "spectral_type": null, "teff_k": 4402.0, "radius_suns": 0.598, "mass_suns": 0.609, "star_count": 1, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 112.3053, "semi_major_axis_au": 0.409, "radius_earths": 1.34, "eccentricity": null, "inclination_deg": 89.94, "transit_epoch_bjd": 2455849.5578, "equilibrium_temp_k": 241.0, "discovered": 2015}
+			]
+		},
+		{
+			"name": "Kepler-444", "archive_name": "Kepler-444", "ra_deg": 289.75283, "dec_deg": 41.63188, "distance_ly": 118.9, "magnitude": 8.87, "spectral_type": "K", "teff_k": 5046.0, "radius_suns": 0.752, "mass_suns": 0.758, "star_count": 3, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 3.600105, "semi_major_axis_au": 0.04178, "radius_earths": 0.403, "eccentricity": 0.16, "inclination_deg": 88.0, "transit_epoch_bjd": 2454966.2599, "equilibrium_temp_k": 938.0, "discovered": 2015},
+				{"letter": "c", "period_days": 4.545884, "semi_major_axis_au": 0.04881, "radius_earths": 0.497, "eccentricity": 0.31, "inclination_deg": 88.2, "transit_epoch_bjd": 2454964.522, "equilibrium_temp_k": 868.0, "discovered": 2015},
+				{"letter": "d", "period_days": 6.189392, "semi_major_axis_au": 0.06, "radius_earths": 0.53, "eccentricity": 0.18, "inclination_deg": 88.16, "transit_epoch_bjd": 2454967.7869, "equilibrium_temp_k": 783.0, "discovered": 2015},
+				{"letter": "e", "period_days": 7.743493, "semi_major_axis_au": 0.0696, "radius_earths": 0.546, "eccentricity": 0.1, "inclination_deg": 89.13, "transit_epoch_bjd": 2454968.0927, "equilibrium_temp_k": 727.0, "discovered": 2015},
+				{"letter": "f", "period_days": 9.740486, "semi_major_axis_au": 0.0811, "radius_earths": 0.741, "eccentricity": 0.29, "inclination_deg": 87.96, "transit_epoch_bjd": 2454967.8791, "equilibrium_temp_k": 673.0, "discovered": 2015}
+			]
+		},
+		{
+			"name": "Kepler-452", "archive_name": "Kepler-452", "ra_deg": 296.00375, "dec_deg": 44.27759, "distance_ly": 1799.5, "magnitude": 13.54, "spectral_type": "G2", "teff_k": 5757.0, "radius_suns": 1.11, "mass_suns": 1.037, "star_count": 1, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 384.843, "semi_major_axis_au": 1.046, "radius_earths": 1.63, "eccentricity": 0.0, "inclination_deg": 89.806, "transit_epoch_bjd": 2455147.985, "equilibrium_temp_k": 265.0, "discovered": 2015}
+			]
+		},
+		{
+			"name": "Kepler-1229", "archive_name": "Kepler-1229", "ra_deg": 297.48683, "dec_deg": 46.99668, "distance_ly": 865.9, "magnitude": 16.12, "spectral_type": null, "teff_k": 3784.0, "radius_suns": 0.51, "mass_suns": 0.54, "star_count": 1, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 86.828989, "semi_major_axis_au": 0.3006, "radius_earths": 1.4, "eccentricity": 0.0, "inclination_deg": 89.997, "transit_epoch_bjd": 2455022.26884, "equilibrium_temp_k": 212.0, "discovered": 2016}
+			]
+		},
+		{
+			"name": "Kepler-1649", "archive_name": "Kepler-1649", "ra_deg": 292.50297, "dec_deg": 41.82999, "distance_ly": 300.7, "magnitude": 17.95, "spectral_type": null, "teff_k": 3240.0, "radius_suns": 0.232, "mass_suns": 0.198, "star_count": 1, "circumbinary": false,
+			"planets": [
+				{"letter": "b", "period_days": 8.689099, "semi_major_axis_au": 0.0514, "radius_earths": 1.017, "eccentricity": 0.0, "inclination_deg": 89.15, "transit_epoch_bjd": 2455374.6219, "equilibrium_temp_k": 307.0, "discovered": 2017},
+				{"letter": "c", "period_days": 19.53527, "semi_major_axis_au": 0.0649, "radius_earths": 1.06, "eccentricity": 0.0, "inclination_deg": 89.339, "transit_epoch_bjd": 2455410.9777, "equilibrium_temp_k": 234.0, "discovered": 2020}
+			]
+		}
+	]
+}

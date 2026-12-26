@@ -1,0 +1,93 @@
+{
+  "types": {
+    "part_id": {"int": [1, 2147483647]},
+    "request": {"int": [0, 2147483647]},
+    "revision": {"int": [0, 9007199254740991]},
+    "shape": {"str": 8, "pattern": "^(block|sphere|cylinder|wedge|corner)$"},
+    "material": {"str": 14, "pattern": "^(smooth_plastic|plastic|metal|foil|glass|neon|ice)$"},
+    "point": {"array": {"float": [-1100, 1100]}, "len": 3},
+    "turn": {"array": {"float": [-1, 1]}, "len": 4},
+    "extent": {"array": {"float": [0.01, 102.4]}, "len": 3},
+    "rgb": {"array": {"int": [0, 255]}, "len": 3},
+    "share": {"float": [0, 1]},
+    "group": {"int": [0, 2147483647]},
+    "light": {
+      "object": {
+        "kind": {"str": 5, "pattern": "^(none|point|spot)$"},
+        "range": {"float": [0, 12]},
+        "brightness": {"float": [0, 10]},
+        "color": "rgb",
+        "angle": {"float": [0, 180]},
+        "face": {"int": [0, 5]}
+      }
+    },
+    "new_part": {
+      "object": {
+        "shape": "shape",
+        "p": "point",
+        "q": "turn",
+        "size": "extent",
+        "color": "rgb",
+        "material": "material",
+        "transparency": "share",
+        "reflectance": "share",
+        "collide": "bool",
+        "light": "light",
+        "group": "group"
+      }
+    },
+    "part": {
+      "object": {
+        "id": "part_id",
+        "owner": "name",
+        "shape": "shape",
+        "p": "point",
+        "q": "turn",
+        "size": "extent",
+        "color": "rgb",
+        "material": "material",
+        "transparency": "share",
+        "reflectance": "share",
+        "collide": "bool",
+        "light": "light",
+        "group": "group"
+      }
+    },
+    "placement": {"object": {"id": "part_id", "p": "point", "q": "turn", "size": "extent"}},
+    "finish": {
+      "object": {
+        "id": "part_id",
+        "color": "rgb",
+        "material": "material",
+        "transparency": "share",
+        "reflectance": "share",
+        "collide": "bool",
+        "group": "group"
+      }
+    },
+    "lamp": {"object": {"id": "part_id", "light": "light"}}
+  },
+  "client": {
+    "create": {
+      "about": "Lengths are metres and positions are metres from the planet's centre. Answered with accepted (the new ids, in order) or refused.",
+      "fields": {"ref": "request", "parts": {"array": "new_part", "max": 12}}
+    },
+    "transform": {"fields": {"ref": "request", "items": {"array": "placement", "max": 32}}},
+    "style": {"fields": {"ref": "request", "items": {"array": "finish", "max": 32}}},
+    "light": {"fields": {"ref": "request", "items": {"array": "lamp", "max": 24}}},
+    "delete": {"fields": {"ref": "request", "ids": {"array": "part_id", "max": 256}}}
+  },
+  "server": {
+    "created": {
+      "about": "Every change carries the revision it makes; revisions rise by one.",
+      "fields": {"rev": "revision", "parts": {"array": "part", "max": 12}}
+    },
+    "transformed": {"fields": {"rev": "revision", "items": {"array": "placement", "max": 32}}},
+    "styled": {"fields": {"rev": "revision", "items": {"array": "finish", "max": 32}}},
+    "lit": {"fields": {"rev": "revision", "items": {"array": "lamp", "max": 24}}},
+    "deleted": {"fields": {"rev": "revision", "ids": {"array": "part_id", "max": 4096}}},
+    "wiped": {"fields": {"rev": "revision"}},
+    "accepted": {"fields": {"ref": "request", "ids": {"array": "part_id", "max": 12}}},
+    "refused": {"fields": {"ref": "request", "reason": {"str": 200}}}
+  }
+}

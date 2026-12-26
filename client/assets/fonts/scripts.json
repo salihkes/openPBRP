@@ -1,0 +1,1105 @@
+{
+  "about": "Which font pack draws which characters the bundled font cannot. 'packs' is the order fonts are tried in; a pack whose 'languages' include the player's is tried first. Each entry in 'scripts' gives a pack the Unicode 'blocks' it may claim, earlier entries first, and the exact 'ranges' it draws, written by tools/bake_font_ranges.gd. 'after' names packs that draw some of the same characters: while one of them is on its way the entry waits for it.",
+  "packs": [
+    {
+      "id": "font_arabic",
+      "fonts": [
+        "noto_sans_arabic.ttf"
+      ]
+    },
+    {
+      "id": "font_armenian",
+      "fonts": [
+        "noto_sans_armenian.ttf"
+      ]
+    },
+    {
+      "id": "font_georgian",
+      "fonts": [
+        "noto_sans_georgian.ttf"
+      ]
+    },
+    {
+      "id": "font_devanagari",
+      "fonts": [
+        "noto_sans_devanagari.ttf"
+      ]
+    },
+    {
+      "id": "font_bengali",
+      "fonts": [
+        "noto_sans_bengali.ttf"
+      ]
+    },
+    {
+      "id": "font_gurmukhi",
+      "fonts": [
+        "noto_sans_gurmukhi.ttf"
+      ]
+    },
+    {
+      "id": "font_gujarati",
+      "fonts": [
+        "noto_sans_gujarati.ttf"
+      ]
+    },
+    {
+      "id": "font_oriya",
+      "fonts": [
+        "noto_sans_oriya.ttf"
+      ]
+    },
+    {
+      "id": "font_tamil",
+      "fonts": [
+        "noto_sans_tamil.ttf"
+      ]
+    },
+    {
+      "id": "font_telugu",
+      "fonts": [
+        "noto_sans_telugu.ttf"
+      ]
+    },
+    {
+      "id": "font_kannada",
+      "fonts": [
+        "noto_sans_kannada.ttf"
+      ]
+    },
+    {
+      "id": "font_malayalam",
+      "fonts": [
+        "noto_sans_malayalam.ttf"
+      ]
+    },
+    {
+      "id": "font_sinhala",
+      "fonts": [
+        "noto_sans_sinhala.ttf"
+      ]
+    },
+    {
+      "id": "font_thai",
+      "fonts": [
+        "noto_sans_thai.ttf"
+      ]
+    },
+    {
+      "id": "font_lao",
+      "fonts": [
+        "noto_sans_lao.ttf"
+      ]
+    },
+    {
+      "id": "font_myanmar",
+      "fonts": [
+        "noto_sans_myanmar.ttf"
+      ]
+    },
+    {
+      "id": "font_ethiopic",
+      "fonts": [
+        "noto_sans_ethiopic.ttf"
+      ]
+    },
+    {
+      "id": "font_khmer",
+      "fonts": [
+        "noto_sans_khmer.ttf"
+      ]
+    },
+    {
+      "id": "font_chinese",
+      "fonts": [
+        "noto_sans_sc.otf"
+      ],
+      "languages": [
+        "zh"
+      ]
+    },
+    {
+      "id": "font_japanese",
+      "fonts": [
+        "noto_sans_jp.otf"
+      ],
+      "languages": [
+        "ja"
+      ]
+    },
+    {
+      "id": "font_korean",
+      "fonts": [
+        "noto_sans_kr.otf"
+      ],
+      "languages": [
+        "ko"
+      ]
+    },
+    {
+      "id": "font_math",
+      "fonts": [
+        "noto_sans_math.ttf"
+      ]
+    },
+    {
+      "id": "font_symbols",
+      "fonts": [
+        "noto_sans_symbols_2.ttf",
+        "noto_sans_symbols.ttf"
+      ]
+    },
+    {
+      "id": "font_emoji",
+      "fonts": [
+        "noto_emoji.ttf"
+      ]
+    }
+  ],
+  "scripts": [
+    {
+      "pack": "font_arabic",
+      "blocks": [
+        "0600-06FF",
+        "0750-077F",
+        "08A0-08FF",
+        "FB50-FDFF",
+        "FE70-FEFF"
+      ],
+      "ranges": [
+        "0600-06FF",
+        "0750-077F",
+        "08A0-08FF",
+        "FB50-FBC2",
+        "FBD3-FD8F",
+        "FD92-FDC7",
+        "FDCF",
+        "FDF0-FDFF",
+        "FE70-FE74",
+        "FE76-FEFC"
+      ]
+    },
+    {
+      "pack": "font_armenian",
+      "blocks": [
+        "0530-058F",
+        "FB13-FB17"
+      ],
+      "ranges": [
+        "0531-0556",
+        "0559-058A",
+        "058D-058F",
+        "FB13-FB17"
+      ]
+    },
+    {
+      "pack": "font_georgian",
+      "blocks": [
+        "10A0-10FF",
+        "1C90-1CBF",
+        "2D00-2D2F"
+      ],
+      "ranges": [
+        "10A0-10C5",
+        "10C7",
+        "10CD",
+        "10D0-10FF",
+        "1C90-1CBA",
+        "1CBD-1CBF",
+        "2D00-2D25",
+        "2D27",
+        "2D2D"
+      ]
+    },
+    {
+      "pack": "font_devanagari",
+      "blocks": [
+        "0900-097F",
+        "1CD0-1CFF",
+        "A8E0-A8FF"
+      ],
+      "ranges": [
+        "0900-097F",
+        "1CD0-1CF6",
+        "1CF8-1CF9",
+        "A8E0-A8FF"
+      ]
+    },
+    {
+      "pack": "font_bengali",
+      "blocks": [
+        "0980-09FF"
+      ],
+      "ranges": [
+        "0980-0983",
+        "0985-098C",
+        "098F-0990",
+        "0993-09A8",
+        "09AA-09B0",
+        "09B2",
+        "09B6-09B9",
+        "09BC-09C4",
+        "09C7-09C8",
+        "09CB-09CE",
+        "09D7",
+        "09DC-09DD",
+        "09DF-09E3",
+        "09E6-09FE"
+      ]
+    },
+    {
+      "pack": "font_gurmukhi",
+      "blocks": [
+        "0A00-0A7F"
+      ],
+      "ranges": [
+        "0A01-0A03",
+        "0A05-0A0A",
+        "0A0F-0A10",
+        "0A13-0A28",
+        "0A2A-0A30",
+        "0A32-0A33",
+        "0A35-0A36",
+        "0A38-0A39",
+        "0A3C",
+        "0A3E-0A42",
+        "0A47-0A48",
+        "0A4B-0A4D",
+        "0A51",
+        "0A59-0A5C",
+        "0A5E",
+        "0A66-0A76"
+      ]
+    },
+    {
+      "pack": "font_gujarati",
+      "blocks": [
+        "0A80-0AFF"
+      ],
+      "ranges": [
+        "0A81-0A83",
+        "0A85-0A8D",
+        "0A8F-0A91",
+        "0A93-0AA8",
+        "0AAA-0AB0",
+        "0AB2-0AB3",
+        "0AB5-0AB9",
+        "0ABC-0AC5",
+        "0AC7-0AC9",
+        "0ACB-0ACD",
+        "0AD0",
+        "0AE0-0AE3",
+        "0AE6-0AF1",
+        "0AF9-0AFF"
+      ]
+    },
+    {
+      "pack": "font_oriya",
+      "blocks": [
+        "0B00-0B7F"
+      ],
+      "ranges": [
+        "0B01-0B03",
+        "0B05-0B0C",
+        "0B0F-0B10",
+        "0B13-0B28",
+        "0B2A-0B30",
+        "0B32-0B33",
+        "0B35-0B39",
+        "0B3C-0B44",
+        "0B47-0B48",
+        "0B4B-0B4D",
+        "0B55-0B57",
+        "0B5C-0B5D",
+        "0B5F-0B63",
+        "0B66-0B77"
+      ]
+    },
+    {
+      "pack": "font_tamil",
+      "blocks": [
+        "0B80-0BFF"
+      ],
+      "ranges": [
+        "0B82-0B83",
+        "0B85-0B8A",
+        "0B8E-0B90",
+        "0B92-0B95",
+        "0B99-0B9A",
+        "0B9C",
+        "0B9E-0B9F",
+        "0BA3-0BA4",
+        "0BA8-0BAA",
+        "0BAE-0BB9",
+        "0BBE-0BC2",
+        "0BC6-0BC8",
+        "0BCA-0BCD",
+        "0BD0",
+        "0BD7",
+        "0BE6-0BFA"
+      ]
+    },
+    {
+      "pack": "font_telugu",
+      "blocks": [
+        "0C00-0C7F"
+      ],
+      "ranges": [
+        "0C00-0C0C",
+        "0C0E-0C10",
+        "0C12-0C28",
+        "0C2A-0C39",
+        "0C3C-0C44",
+        "0C46-0C48",
+        "0C4A-0C4D",
+        "0C55-0C56",
+        "0C58-0C5A",
+        "0C5D",
+        "0C60-0C63",
+        "0C66-0C6F",
+        "0C77-0C7F"
+      ]
+    },
+    {
+      "pack": "font_kannada",
+      "blocks": [
+        "0C80-0CFF"
+      ],
+      "ranges": [
+        "0C80-0C8C",
+        "0C8E-0C90",
+        "0C92-0CA8",
+        "0CAA-0CB3",
+        "0CB5-0CB9",
+        "0CBC-0CC4",
+        "0CC6-0CC8",
+        "0CCA-0CCD",
+        "0CD5-0CD6",
+        "0CDD-0CDE",
+        "0CE0-0CE3",
+        "0CE6-0CEF",
+        "0CF1-0CF3"
+      ]
+    },
+    {
+      "pack": "font_malayalam",
+      "blocks": [
+        "0D00-0D7F"
+      ],
+      "ranges": [
+        "0D00-0D0C",
+        "0D0E-0D10",
+        "0D12-0D44",
+        "0D46-0D48",
+        "0D4A-0D4F",
+        "0D54-0D63",
+        "0D66-0D7F"
+      ]
+    },
+    {
+      "pack": "font_sinhala",
+      "blocks": [
+        "0D80-0DFF"
+      ],
+      "ranges": [
+        "0D81-0D83",
+        "0D85-0D96",
+        "0D9A-0DB1",
+        "0DB3-0DBB",
+        "0DBD",
+        "0DC0-0DC6",
+        "0DCA",
+        "0DCF-0DD4",
+        "0DD6",
+        "0DD8-0DDF",
+        "0DE6-0DEF",
+        "0DF2-0DF4"
+      ]
+    },
+    {
+      "pack": "font_thai",
+      "blocks": [
+        "0E00-0E7F"
+      ],
+      "ranges": [
+        "0E01-0E3A",
+        "0E3F-0E5B"
+      ]
+    },
+    {
+      "pack": "font_lao",
+      "blocks": [
+        "0E80-0EFF"
+      ],
+      "ranges": [
+        "0E81-0E82",
+        "0E84",
+        "0E86-0E8A",
+        "0E8C-0EA3",
+        "0EA5",
+        "0EA7-0EBD",
+        "0EC0-0EC4",
+        "0EC6",
+        "0EC8-0ECE",
+        "0ED0-0ED9",
+        "0EDC-0EDF"
+      ]
+    },
+    {
+      "pack": "font_myanmar",
+      "blocks": [
+        "1000-109F",
+        "A9E0-A9FF",
+        "AA60-AA7F"
+      ],
+      "ranges": [
+        "1000-109F",
+        "A9E0-A9FE",
+        "AA60-AA7F"
+      ]
+    },
+    {
+      "pack": "font_ethiopic",
+      "blocks": [
+        "1200-139F",
+        "2D80-2DDF",
+        "AB00-AB2F"
+      ],
+      "ranges": [
+        "1200-1248",
+        "124A-124D",
+        "1250-1256",
+        "1258",
+        "125A-125D",
+        "1260-1288",
+        "128A-128D",
+        "1290-12B0",
+        "12B2-12B5",
+        "12B8-12BE",
+        "12C0",
+        "12C2-12C5",
+        "12C8-12D6",
+        "12D8-1310",
+        "1312-1315",
+        "1318-135A",
+        "135D-137C",
+        "1380-1399",
+        "2D80-2D96",
+        "2DA0-2DA6",
+        "2DA8-2DAE",
+        "2DB0-2DB6",
+        "2DB8-2DBE",
+        "2DC0-2DC6",
+        "2DC8-2DCE",
+        "2DD0-2DD6",
+        "2DD8-2DDE",
+        "AB01-AB06",
+        "AB09-AB0E",
+        "AB11-AB16",
+        "AB20-AB26",
+        "AB28-AB2E"
+      ]
+    },
+    {
+      "pack": "font_khmer",
+      "blocks": [
+        "1780-17FF",
+        "19E0-19FF"
+      ],
+      "ranges": [
+        "1780-17DD",
+        "17E0-17E9",
+        "17F0-17F9",
+        "19E0-19FF"
+      ]
+    },
+    {
+      "pack": "font_japanese",
+      "blocks": [
+        "3040-30FF",
+        "3190-319F",
+        "31F0-31FF",
+        "FF65-FF9F",
+        "1B000-1B16F"
+      ],
+      "ranges": [
+        "3041-3096",
+        "3099-30FF",
+        "3190-319F",
+        "31F0-31FF",
+        "FF65-FF9F"
+      ]
+    },
+    {
+      "pack": "font_korean",
+      "blocks": [
+        "1100-11FF",
+        "3130-318F",
+        "A960-A97F",
+        "AC00-D7FF",
+        "FFA0-FFDC"
+      ],
+      "ranges": [
+        "1100-11FF",
+        "3131-318E",
+        "A960-A97C",
+        "AC00-D7A3",
+        "D7B0-D7C6",
+        "D7CB-D7FB",
+        "FFA0-FFBE",
+        "FFC2-FFC7",
+        "FFCA-FFCF",
+        "FFD2-FFD7",
+        "FFDA-FFDC"
+      ]
+    },
+    {
+      "pack": "font_chinese",
+      "after": [
+        "font_japanese",
+        "font_korean"
+      ],
+      "blocks": [
+        "2E80-2FDF",
+        "3100-312F",
+        "31A0-31EF",
+        "3400-4DBF",
+        "4E00-9FFF",
+        "F900-FAFF",
+        "20000-323AF"
+      ],
+      "ranges": [
+        "2E80-2E99",
+        "2E9B-2EF3",
+        "2F00-2FD5",
+        "3105-312F",
+        "31A0-31BB",
+        "31C0-31E3",
+        "3400-4DB5",
+        "4E00-9FEF",
+        "F900-F903",
+        "F905-F906",
+        "F90B-F90C",
+        "F915",
+        "F917-F91A",
+        "F921",
+        "F92C-F92D",
+        "F92F",
+        "F931-F935",
+        "F937-F93A",
+        "F943",
+        "F947-F94A",
+        "F94E",
+        "F952-F953",
+        "F95E",
+        "F962-F967",
+        "F96E",
+        "F972",
+        "F974",
+        "F976",
+        "F979-F97B",
+        "F97E-F980",
+        "F984-F985",
+        "F98A-F98C",
+        "F98E",
+        "F993",
+        "F995",
+        "F998",
+        "F9AE",
+        "F9B3",
+        "F9B7",
+        "F9BB",
+        "F9BD-F9BE",
+        "F9C0",
+        "F9C5-F9C6",
+        "F9D0",
+        "F9D8-F9D9",
+        "F9DC-F9E0",
+        "F9E2-F9E4",
+        "F9E7",
+        "F9E9",
+        "F9F1",
+        "F9F4-F9F5",
+        "F9FA",
+        "F9FD",
+        "F9FF",
+        "FA02",
+        "FA05-FA08",
+        "FA0A",
+        "FA0C-FA0F",
+        "FA11",
+        "FA13-FA14",
+        "FA18",
+        "FA1F-FA21",
+        "FA23-FA24",
+        "FA27-FA29",
+        "FA2F",
+        "FA33-FA35",
+        "FA37-FA38",
+        "FA3A",
+        "FA47",
+        "FA49",
+        "FA4B",
+        "FA5D-FA5E",
+        "20087",
+        "20089",
+        "200CC",
+        "20164",
+        "20628",
+        "20676",
+        "20CD0",
+        "2139A",
+        "21413",
+        "215D7",
+        "2298F",
+        "235CB",
+        "23C97-23C98",
+        "23E23",
+        "241FE",
+        "2420E",
+        "248E9",
+        "249DB",
+        "24A01",
+        "24A7D",
+        "24AC9",
+        "25532",
+        "25562",
+        "255A8",
+        "25AD7",
+        "25ED7",
+        "26221",
+        "2648D",
+        "26676",
+        "2677C",
+        "26951",
+        "26B5C",
+        "26C21",
+        "278B2",
+        "27EAF",
+        "27FB7",
+        "27FF9",
+        "28408",
+        "28678",
+        "28695",
+        "287E0",
+        "28B49",
+        "28C47",
+        "28C4F",
+        "28C51",
+        "28C54",
+        "28E0F",
+        "28E99",
+        "2967F",
+        "29810",
+        "29F7E",
+        "29F83",
+        "29F8C",
+        "2A7DD",
+        "2A8FB",
+        "2A917",
+        "2AA30",
+        "2AA36",
+        "2AA58",
+        "2AFA2",
+        "2B127-2B128",
+        "2B137-2B138",
+        "2B1ED",
+        "2B300",
+        "2B363",
+        "2B36F",
+        "2B372",
+        "2B37D",
+        "2B404",
+        "2B410",
+        "2B413",
+        "2B461",
+        "2B4E7",
+        "2B4EF",
+        "2B4F6",
+        "2B4F9",
+        "2B50D-2B50E",
+        "2B536",
+        "2B5AE-2B5AF",
+        "2B5B3",
+        "2B5E7",
+        "2B5F4",
+        "2B61C-2B61D",
+        "2B626-2B628",
+        "2B62A",
+        "2B62C",
+        "2B695-2B696",
+        "2B6AD",
+        "2B6ED",
+        "2B7A9",
+        "2B7C5",
+        "2B7E6",
+        "2B7F9",
+        "2B7FC",
+        "2B806",
+        "2B80A",
+        "2B81C",
+        "2B8B8",
+        "2BAC7",
+        "2BB5F",
+        "2BB62",
+        "2BB7C",
+        "2BB83",
+        "2BC1B",
+        "2BD77",
+        "2BD87",
+        "2BDF7",
+        "2BE29",
+        "2C029-2C02A",
+        "2C0A9",
+        "2C0CA",
+        "2C1D5",
+        "2C1D9",
+        "2C1F9",
+        "2C27C",
+        "2C288",
+        "2C2A4",
+        "2C317",
+        "2C35B",
+        "2C361",
+        "2C364",
+        "2C488",
+        "2C494",
+        "2C497",
+        "2C542",
+        "2C613",
+        "2C618",
+        "2C621",
+        "2C629",
+        "2C62B-2C62D",
+        "2C62F",
+        "2C642",
+        "2C64A-2C64B",
+        "2C72C",
+        "2C72F",
+        "2C79F",
+        "2C7C1",
+        "2C7FD",
+        "2C8D9",
+        "2C8DE",
+        "2C8E1",
+        "2C8F3",
+        "2C907",
+        "2C90A",
+        "2C91D",
+        "2CA02",
+        "2CA0E",
+        "2CA7D",
+        "2CAA9",
+        "2CB29",
+        "2CB2D-2CB2E",
+        "2CB31",
+        "2CB38-2CB39",
+        "2CB3B",
+        "2CB3F",
+        "2CB41",
+        "2CB4A",
+        "2CB4E",
+        "2CB5A-2CB5B",
+        "2CB64",
+        "2CB69",
+        "2CB6C",
+        "2CB6F",
+        "2CB73",
+        "2CB76",
+        "2CB78",
+        "2CB7C",
+        "2CBB1",
+        "2CBBF-2CBC0",
+        "2CBCE",
+        "2CC56",
+        "2CC5F",
+        "2CCF5-2CCF6",
+        "2CCFD",
+        "2CCFF",
+        "2CD02-2CD03",
+        "2CD0A",
+        "2CD8B",
+        "2CD8D",
+        "2CD8F-2CD90",
+        "2CD9F-2CDA0",
+        "2CDA8",
+        "2CDAD-2CDAE",
+        "2CDD5",
+        "2CE18",
+        "2CE1A",
+        "2CE23",
+        "2CE26",
+        "2CE2A",
+        "2CE7C",
+        "2CE88",
+        "2CE93",
+        "2D544",
+        "2F884",
+        "2F8B6",
+        "30EDD-30EDE",
+        "3106C"
+      ]
+    },
+    {
+      "pack": "font_japanese",
+      "after": [
+        "font_chinese",
+        "font_korean"
+      ],
+      "blocks": [
+        "3000-303F",
+        "3200-33FF",
+        "FE30-FE4F",
+        "FF00-FF64",
+        "FFE0-FFEF"
+      ],
+      "ranges": [
+        "3000-303F",
+        "3200-321E",
+        "3220-332B",
+        "332D-33FF",
+        "FE30-FE4F",
+        "FF01-FF64",
+        "FFE0-FFE6",
+        "FFE8-FFEE"
+      ]
+    },
+    {
+      "pack": "font_math",
+      "blocks": [
+        "20D0-20FF",
+        "2190-21FF",
+        "2200-23FF",
+        "27C0-27FF",
+        "2900-2AFF",
+        "1D400-1D7FF"
+      ],
+      "ranges": [
+        "20D0-20DF",
+        "20E1",
+        "20E4-20EF",
+        "2196-21A7",
+        "21A9-21FF",
+        "2200-2201",
+        "2203-2205",
+        "2207-220E",
+        "2210",
+        "2213-2214",
+        "2216-2218",
+        "221B-221D",
+        "2220-2228",
+        "222A",
+        "222C-2247",
+        "2249-225F",
+        "2262-2263",
+        "2266-2300",
+        "2305-2306",
+        "2308-230B",
+        "2311-2313",
+        "2317",
+        "2319",
+        "231C-231F",
+        "2322-2323",
+        "232C",
+        "2332",
+        "2336-237A",
+        "237C",
+        "2394-2395",
+        "239B-23B9",
+        "23CE",
+        "23D0",
+        "23DC-23E7",
+        "27C0-27FF",
+        "2900-2AFF",
+        "1D400-1D454",
+        "1D456-1D49C",
+        "1D49E-1D49F",
+        "1D4A2",
+        "1D4A5-1D4A6",
+        "1D4A9-1D4AC",
+        "1D4AE-1D4B9",
+        "1D4BB",
+        "1D4BD-1D4C3",
+        "1D4C5-1D505",
+        "1D507-1D50A",
+        "1D50D-1D514",
+        "1D516-1D51C",
+        "1D51E-1D539",
+        "1D53B-1D53E",
+        "1D540-1D544",
+        "1D546",
+        "1D54A-1D550",
+        "1D552-1D6A5",
+        "1D6A8-1D7CB",
+        "1D7CE-1D7FF"
+      ]
+    },
+    {
+      "pack": "font_symbols",
+      "blocks": [
+        "2150-218F",
+        "2300-23FF",
+        "2460-24FF",
+        "25A0-27BF",
+        "2800-28FF",
+        "2B00-2BFF",
+        "1F000-1F1E5",
+        "1F650-1F67F",
+        "1F780-1F7FF"
+      ],
+      "ranges": [
+        "2160-2183",
+        "2185-2188",
+        "218A-218B",
+        "2301",
+        "2303-2304",
+        "2307",
+        "230C-230F",
+        "2314-2316",
+        "2318",
+        "231A-231B",
+        "2324-232B",
+        "232D-2331",
+        "2333-2335",
+        "237B",
+        "237D-2393",
+        "2396-239A",
+        "23BE-23CD",
+        "23CF",
+        "23D1-23DB",
+        "23E8-23EA",
+        "23ED-23EF",
+        "23F1-23FF",
+        "2460-24FF",
+        "25A2-25A9",
+        "25AD-25B1",
+        "25B3-25B9",
+        "25BB",
+        "25BD-25C3",
+        "25C5-25C9",
+        "25CD-25CE",
+        "25D0-25D7",
+        "25DA-25E5",
+        "25E7-2639",
+        "263D-263F",
+        "2641",
+        "2643-265F",
+        "2661-2662",
+        "2664",
+        "2667-2669",
+        "266C-266E",
+        "2670-2704",
+        "2706-2709",
+        "270B-2727",
+        "2729-274B",
+        "274D",
+        "274F-2753",
+        "2756-2794",
+        "2798-27AF",
+        "27B1-27BE",
+        "2800-28FF",
+        "2B00-2B0D",
+        "2B12-2B2F",
+        "2B4D-2B73",
+        "2B76-2B95",
+        "2B97-2BFD",
+        "2BFF",
+        "1F000-1F02B",
+        "1F030-1F093",
+        "1F0A0-1F0AE",
+        "1F0B1-1F0BF",
+        "1F0C1-1F0CF",
+        "1F0D1-1F0F5",
+        "1F100-1F190",
+        "1F19B-1F1AD",
+        "1F650-1F67F",
+        "1F780-1F7D9",
+        "1F7E0-1F7EB"
+      ]
+    },
+    {
+      "pack": "font_emoji",
+      "blocks": [
+        "2190-21FF",
+        "2300-23FF",
+        "2460-24FF",
+        "25A0-27BF",
+        "2900-297F",
+        "2B00-2BFF",
+        "1F000-1FAFF",
+        "E0020-E007F"
+      ],
+      "ranges": [
+        "23EB-23EC",
+        "23F0",
+        "2705",
+        "270A",
+        "2728",
+        "274C",
+        "274E",
+        "2754-2755",
+        "2795-2797",
+        "27B0",
+        "27BF",
+        "1F191-1F19A",
+        "1F1E6-1F1FF",
+        "1F201-1F202",
+        "1F21A",
+        "1F22F",
+        "1F232-1F23A",
+        "1F250-1F251",
+        "1F300-1F321",
+        "1F324-1F393",
+        "1F396-1F397",
+        "1F399-1F39B",
+        "1F39E-1F3F0",
+        "1F3F3-1F3F5",
+        "1F3F7-1F4FD",
+        "1F4FF-1F53D",
+        "1F549-1F54E",
+        "1F550-1F567",
+        "1F56F-1F570",
+        "1F573-1F57A",
+        "1F587",
+        "1F58A-1F58D",
+        "1F590",
+        "1F595-1F596",
+        "1F5A4-1F5A5",
+        "1F5A8",
+        "1F5B1-1F5B2",
+        "1F5BC",
+        "1F5C2-1F5C4",
+        "1F5D1-1F5D3",
+        "1F5DC-1F5DE",
+        "1F5E1",
+        "1F5E3",
+        "1F5E8",
+        "1F5EF",
+        "1F5F3",
+        "1F5FA-1F64F",
+        "1F680-1F6C5",
+        "1F6CB-1F6D2",
+        "1F6D5-1F6D7",
+        "1F6DC-1F6E5",
+        "1F6E9",
+        "1F6EB-1F6EC",
+        "1F6F0",
+        "1F6F3-1F6FC",
+        "1F7F0",
+        "1F90C-1F93A",
+        "1F93C-1F945",
+        "1F947-1F9FF",
+        "1FA70-1FA7C",
+        "1FA80-1FA88",
+        "1FA90-1FABD",
+        "1FABF-1FAC5",
+        "1FACE-1FADB",
+        "1FAE0-1FAE8",
+        "1FAF0-1FAF8",
+        "E0030-E0039",
+        "E0061-E007A",
+        "E007F"
+      ]
+    }
+  ]
+}

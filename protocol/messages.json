@@ -1,0 +1,171 @@
+{
+  "about": "The contract between the client and the server. The server rejects any frame or request body that does not match; tests on both sides compare their handlers with this file.",
+  "units": "Positions are metres in the body's own frame, origin at the body's centre, +Y through the north pole. Yaw is radians clockwise from north seen from above. Clock values are Unix seconds.",
+  "envelope": "Every socket frame is one JSON object: the message name under \"t\" plus that message's fields.",
+  "limits": {
+    "frame_bytes": 4096,
+    "request_bytes": 4096,
+    "moves_per_second": 12,
+    "chat_per_10_seconds": 8,
+    "looks_per_10_seconds": 6,
+    "plugin_messages_per_second": 30,
+    "plugin_frame_bytes": 65536
+  },
+  "types": {
+    "id": {"int": [1, 2147483647]},
+    "key": {"str": 32, "pattern": "^[a-z0-9_]{1,32}$"},
+    "name": {"str": 20, "pattern": "^[A-Za-z0-9_]{3,20}$"},
+    "password": {"str": 128, "min": 12},
+    "recovery_code": {"str": 24, "pattern": "^[a-z0-9-]{8,24}$"},
+    "text": {"str": 220, "min": 1},
+    "vec3": {"array": {"float": [-100000, 100000]}, "len": 3},
+    "yaw": {"float": [-7, 7]},
+    "state": {"int": [0, 255]},
+    "look": {
+      "object": {
+        "flag": "key",
+        "shape": "key",
+        "mood": "key",
+        "items": {"array": "key", "max": 6}
+      }
+    },
+    "player": {
+      "object": {
+        "id": "id",
+        "name": "name",
+        "role": "key",
+        "look": "look",
+        "p": "vec3",
+        "yaw": "yaw",
+        "s": "state"
+      }
+    },
+    "move_row": {"array": "float", "len": 6}
+  },
+  "state_bits": {
+    "on_floor": 1,
+    "running": 2,
+    "swimming": 4,
+    "in_vr": 8
+  },
+  "http": {
+    "POST /api/register": {
+      "body": {"object": {"name": "name", "password": "password"}},
+      "reply": {"object": {"name": "name", "recovery_codes": {"array": "recovery_code", "len": 8}}},
+      "session": "starts"
+    },
+    "POST /api/login": {
+      "body": {"object": {"name": "name", "password": {"str": 128, "min": 1}}},
+      "reply": {"object": {"name": "name", "role": "key"}},
+      "session": "starts"
+    },
+    "POST /api/recover": {
+      "body": {"object": {"name": "name", "code": "recovery_code", "password": "password"}},
+      "reply": {"object": {"name": "name", "recovery_codes": {"array": "recovery_code", "len": 8}}},
+      "session": "starts"
+    },
+    "POST /api/password": {
+      "body": {"object": {"old": {"str": 128, "min": 1}, "password": "password"}},
+      "reply": {"object": {}},
+      "session": "required"
+    },
+    "POST /api/logout": {
+      "body": {"object": {}},
+      "reply": {"object": {}},
+      "session": "ends"
+    },
+    "GET /api/me": {
+      "reply": {"object": {"name": "name", "role": "key"}},
+      "session": "required"
+    },
+    "GET /api/status": {
+      "reply": {"object": {"title": {"str": 64}, "online": {"int": [0, 100000]}, "capacity": {"int": [1, 100000]}, "build": {"str": 32}}},
+      "session": "none"
+    },
+    "GET /api/flags": {
+      "reply": {"object": {"flags": {"array": {"object": {"id": "key", "label": {"str": 64}, "sha256": {"str": 64}}}, "max": 4096}}},
+      "session": "none"
+    }
+  },
+  "plugins": "A plugin has a server half in server/plugins/<id>/ and may have a client half, a signed code pack named <id>. welcome.plugins lists the enabled plugins that have a client half. GET /api/plugin/<id>/<path> reaches a plugin's own pages and needs a session. The type \"object\" is any JSON object; only plugin data uses it.",
+  "build": "The build is a short hash of the client's sources, the contract and the content manifest, written by tools/build/build_id.py into the client (data/build.json) and beside the served page (web/play/build.json). GET /api/status reports the one being served, or an empty string when there is none.",
+  "sockets": {
+    "/ws": "A signed-in player. The session cookie and the Origin header are checked before the upgrade. A client built for the web adds ?v=<its build>; when that differs from the build the server is serving, the server says so in a kick notice and closes, so a stale page is told to reload. This is a compatibility check, not a security one.",
+    "/observe": "A read-only watcher. It receives welcome, join, leave, moves, chat and look, and anything it sends closes it."
+  },
+  "messages": {
+    "move": {
+      "from": "client",
+      "fields": {"p": "vec3", "yaw": "yaw", "s": "state"}
+    },
+    "chat": {
+      "from": "client",
+      "fields": {"text": "text"}
+    },
+    "look": {
+      "from": "client",
+      "fields": {"look": "look"}
+    },
+    "ping": {
+      "from": "client",
+      "fields": {"n": {"int": [0, 2147483647]}}
+    },
+    "welcome": {
+      "from": "server",
+      "fields": {
+        "you": "player",
+        "body": "key",
+        "seed": {"int": [0, 2147483647]},
+        "clock": "float",
+        "players": {"array": "player", "max": 4096},
+        "plugins": {"array": "key", "max": 32},
+        "catalog": {
+          "object": {
+            "shapes": {"array": "key", "max": 64},
+            "moods": {"array": "key", "max": 64},
+            "items": {"array": "key", "max": 1024}
+          }
+        }
+      }
+    },
+    "join": {
+      "from": "server",
+      "fields": {"player": "player"}
+    },
+    "leave": {
+      "from": "server",
+      "fields": {"id": "id"}
+    },
+    "moves": {
+      "from": "server",
+      "about": "Each row is id, x, y, z, yaw, state. Only players who moved since the last batch are listed.",
+      "fields": {"m": {"array": "move_row", "max": 4096}}
+    },
+    "said": {
+      "from": "server",
+      "fields": {"id": "id", "name": "name", "text": "text"}
+    },
+    "looked": {
+      "from": "server",
+      "fields": {"id": "id", "look": "look"}
+    },
+    "notice": {
+      "from": "server",
+      "about": "kind is info, warn or kick. After a kick the server closes the socket.",
+      "fields": {"text": {"str": 400}, "kind": "key"}
+    },
+    "teleport": {
+      "from": "server",
+      "fields": {"p": "vec3", "yaw": "yaw"}
+    },
+    "pong": {
+      "from": "server",
+      "fields": {"n": {"int": [0, 2147483647]}, "clock": "float"}
+    },
+    "plugin": {
+      "from": "both",
+      "about": "A message of the plugin named by id. Its data is checked against that plugin's own messages.json, in this same type language; an unknown plugin or name is refused like any unknown message. Frames from the server may be as large as limits.plugin_frame_bytes.",
+      "fields": {"id": "key", "name": "key", "data": "object"}
+    }
+  }
+}

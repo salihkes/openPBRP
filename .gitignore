@@ -1,0 +1,63 @@
+# Godot
+client/.godot/
+client/export_presets.cfg.bak
+*.translation
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ruff_cache/
+
+# Secrets and personal values
+.env
+server/config/*.json
+!server/config/*.example.json
+server/config/*.pem
+client/data/identity.json
+client/data/build.json
+
+# The personal map: geography, its vegetation code, its baked towns and the table they are baked
+# from. server/config/server.json selects it.
+client/content/alps/
+client/content/alps_*/
+client/src/planet/alpine_*
+tools/bake/sources/alps/
+
+# Player-supplied content: accessory packs, sounds and flags. Only the tables stay.
+client/content/civilian_hats/
+client/content/court_crowns/
+client/content/court_dress/
+client/content/eyewear/
+client/content/facewear/
+client/content/formalwear/
+client/content/gentleman/
+client/content/hats/
+client/content/headwraps/
+client/content/heritage/
+client/content/imperial_hats/
+client/content/medals/
+client/content/military_hats/
+client/content/neckwear/
+client/content/overcoats/
+client/content/regalia/
+client/content/service_coats/
+client/content/service_hats/
+client/content/traditional/
+client/content/turbans/
+client/content/uniforms/
+client/content/sounds/*
+!client/content/sounds/sounds.json
+!client/content/sounds/README.md
+server/assets/flags/*
+!server/assets/flags/README.md
+
+# Runtime state and build output
+server/data/
+server/assets/blobs/
+server/assets/manifest.json
+server/assets/manifest.sig
+web/play/
+output/
+
+.DS_Store

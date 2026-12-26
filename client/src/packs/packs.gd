@@ -1,0 +1,161 @@
+# Fetches the server's content when the game asks for it, checks it, and mounts it.
+extends Node
+
+signal download_progress(label: String, received: int, total: int)
+signal download_finished(label: String)
+
+const Inspector := preload("res://src/packs/pack_inspector.gd")
+const JsonFile := preload("res://src/core/json_file.gd")
+const MANIFEST := "/assets/manifest.json"
+const SIGNATURE := "/assets/manifest.sig"
+const BLOBS := "/assets/blobs/"
+const PUBLIC_KEY := "res://data/manifest.pub"
+const LOCAL_CONTENT := "res://content"
+const LOCAL_CATALOG := "res://content/catalog.json"
+const LOCAL_BLOBS := "res://../server/assets/blobs/"
+const WEB_STORE := "/tmp/packs"
+const NATIVE_STORE := "user://packs"
+
+var _manifest := {}
+var _mounted := {}
+var _busy := {}
+
+
+# True when the content folder is on this machine, as in the editor: nothing needs fetching.
+func is_local() -> bool:
+	return not OS.has_feature("web") and DirAccess.dir_exists_absolute(LOCAL_CONTENT)
+
+
+# Fetches and checks the list of content. False means the server's list cannot be trusted.
+func prepare() -> bool:
+	if is_local():
+		_manifest = {"packs": {}, "catalog": JsonFile.read(LOCAL_CATALOG)}
+		return true
+	var listing := await Net.download(MANIFEST)
+	var signature := await Net.download(SIGNATURE)
+	if listing.is_empty() or not _is_signed(listing, signature):
+		return false
+	var parsed: Variant = JSON.parse_string(listing.get_string_from_utf8())
+	if not parsed is Dictionary:
+		return false
+	_manifest = parsed
+	return true
+
+
+func catalog() -> Dictionary:
+	return _manifest.get("catalog", {})
+
+
+# True when the pack can be had: its folder is here, or the server lists it.
+func has_pack(id: String) -> bool:
+	if is_local():
+		return DirAccess.dir_exists_absolute(LOCAL_CONTENT.path_join(id))
+	return _manifest.get("packs", {}).has(id)
+
+
+func required() -> Array:
+	var ids := []
+	for id in _manifest.get("packs", {}):
+		if _manifest["packs"][id].get("required", false):
+			ids.append(id)
+	return ids
+
+
+func pending_bytes(ids: Array) -> int:
+	var total := 0
+	for id in ids:
+		if not _mounted.has(id) and _manifest.get("packs", {}).has(id):
+			total += int(_manifest["packs"][id]["size"])
+	return total
+
+
+# Mounts every listed pack, fetching those not yet here. False if any could not be trusted.
+func need(ids: Array) -> bool:
+	if is_local():
+		return true
+	for id in ids:
+		if not await _mount(id):
+			return false
+	return true
+
+
+# The bytes stored under their own SHA-256, or nothing if they cannot be fetched or do not match.
+func blob(sha: String, extension: String) -> PackedByteArray:
+	var name := "%s.%s" % [sha, extension]
+	if is_local() and FileAccess.file_exists(LOCAL_BLOBS + name):
+		return FileAccess.get_file_as_bytes(LOCAL_BLOBS + name)
+	return await verified(BLOBS + name, sha)
+
+
+func verified(path: String, sha: String, progress := Callable()) -> PackedByteArray:
+	var bytes := await Net.download(path, progress)
+	return bytes if _sha256(bytes) == sha else PackedByteArray()
+
+
+func _mount(id: String) -> bool:
+	while _busy.has(id):
+		await get_tree().process_frame
+	if _mounted.has(id):
+		return true
+	if not _manifest.get("packs", {}).has(id):
+		return false
+	_busy[id] = true
+	var ok := await _fetch_and_mount(id, _manifest["packs"][id])
+	_busy.erase(id)
+	return ok
+
+
+func _fetch_and_mount(id: String, entry: Dictionary) -> bool:
+	var path := await _stored(id, entry)
+	if path == "":
+		push_error("pack %s could not be fetched" % id)
+		return false
+	var why := Inspector.refusal(path, id, entry["kind"])
+	if why != "":
+		push_error("pack %s refused: %s" % [id, why])
+		return false
+	if not ProjectSettings.load_resource_pack(path, false):
+		return false
+	_mounted[id] = true
+	return true
+
+
+func _stored(id: String, entry: Dictionary) -> String:
+	var store := WEB_STORE if OS.has_feature("web") else NATIVE_STORE
+	var path := "%s/%s.pck" % [store, entry["sha256"]]
+	if FileAccess.file_exists(path) and FileAccess.get_sha256(path) == entry["sha256"]:
+		return path
+	var report := func(received: int, _total: int):
+		download_progress.emit(id, received, int(entry["size"]))
+	var bytes := await verified("%s%s.pck" % [BLOBS, entry["sha256"]], entry["sha256"], report)
+	download_finished.emit(id)
+	if bytes.is_empty():
+		return ""
+	DirAccess.make_dir_recursive_absolute(store)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return ""
+	file.store_buffer(bytes)
+	file.close()
+	return path
+
+
+func _is_signed(listing: PackedByteArray, signature: PackedByteArray) -> bool:
+	var key := CryptoKey.new()
+	if key.load_from_string(FileAccess.get_file_as_string(PUBLIC_KEY), true) != OK:
+		return false
+	var digest := _digest(listing)
+	var raw := Marshalls.base64_to_raw(signature.get_string_from_ascii().strip_edges())
+	return Crypto.new().verify(HashingContext.HASH_SHA256, digest, raw, key)
+
+
+func _digest(bytes: PackedByteArray) -> PackedByteArray:
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_SHA256)
+	hashing.update(bytes)
+	return hashing.finish()
+
+
+func _sha256(bytes: PackedByteArray) -> String:
+	return "" if bytes.is_empty() else _digest(bytes).hex_encode()
+

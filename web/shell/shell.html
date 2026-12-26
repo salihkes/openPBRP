@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+    <title>$GODOT_PROJECT_NAME</title>
+    <link rel="stylesheet" href="shell.css">
+    $GODOT_HEAD_INCLUDE
+  </head>
+  <body data-threads="$GODOT_THREADS_ENABLED">
+    <canvas id="canvas">
+      Your browser does not support the canvas tag.
+    </canvas>
+
+    <noscript>
+      This game needs JavaScript.
+    </noscript>
+
+    <div id="status">
+      <img id="status-splash" class="$GODOT_SPLASH_CLASSES" src="$GODOT_SPLASH" alt="">
+      <progress id="status-progress"></progress>
+      <div id="status-notice"></div>
+    </div>
+
+    <script id="engine-config" type="application/json">$GODOT_CONFIG</script>
+    <script src="haptics.js"></script>
+    <script src="web_input.js"></script>
+    <script src="$GODOT_URL"></script>
+    <script src="boot.js"></script>
+  </body>
+</html>

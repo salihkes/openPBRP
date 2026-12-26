@@ -1,0 +1,5 @@
+{
+	"port": 2063,
+	"origins": ["https://polandballroleplay.com"],
+	"secure_cookies": true
+}

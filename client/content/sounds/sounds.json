@@ -1,0 +1,658 @@
+{
+  "about": "Every sound the game makes, by event name, plus continuous water loops. volume_db is added to the file's level; all files are equally loud, so 0 is full and -6 is half. pitch is the random range. gap is the least seconds between two plays of an event from one place. A positional event is heard in 3D, up to distance metres away, when the game plays it at a place. Events in one group share a frame: only the highest priority plays. use names which of the sets plays; each set lists files in this folder, one picked at random. like borrows whatever an event leaves unsaid from another event.",
+  "voices": {
+    "flat": 8.0,
+    "positional": 6.0
+  },
+  "sources": {
+    "kenney_interface_sounds": {
+      "title": "Interface Sounds 1.0 by Kenney",
+      "url": "https://kenney.nl/assets/interface-sounds",
+      "licence": "CC0 1.0",
+      "licence_file": "kenney_interface_sounds/License.txt"
+    },
+    "kenney_impact_sounds": {
+      "title": "Impact Sounds 1.0 by Kenney",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "licence": "CC0 1.0",
+      "licence_file": "kenney_impact_sounds/License.txt"
+    },
+    "kenney_rpg_audio": {
+      "title": "RPG Audio by Kenney",
+      "url": "https://kenney.nl/assets/rpg-audio",
+      "licence": "CC0 1.0",
+      "licence_file": "kenney_rpg_audio/License.txt"
+    },
+    "kenney_digital_audio": {
+      "title": "Digital Audio by Kenney",
+      "url": "https://kenney.nl/assets/digital-audio",
+      "licence": "CC0 1.0",
+      "licence_file": "kenney_digital_audio/License.txt"
+    },
+    "wikimedia_water": {
+      "title": "Public domain water recordings (gradha, Fg2, stephan; Wikimedia Commons)",
+      "url": "https://commons.wikimedia.org/wiki/Category:Sounds_of_water",
+      "licence": "Public domain",
+      "licence_file": "wikimedia_water/licence.txt"
+    },
+    "agfx_water": {
+      "title": "Water wading sounds by AGFX (Freesound pack 1253 via Minetest Game)",
+      "url": "https://www.freesound.org/people/AGFX/packs/1253/",
+      "licence": "CC BY 3.0",
+      "licence_file": "agfx_water/licence.txt"
+    },
+    "minetest_mito551": {
+      "title": "Block placement and removal sounds by Mito551 (Minetest Game)",
+      "url": "https://github.com/luanti-org/minetest_game/blob/master/mods/default/README.md",
+      "licence": "CC BY-SA 3.0",
+      "licence_file": "minetest_mito551/licence.txt"
+    },
+    "made": {
+      "title": "Made by code: tools/bake/sounds.py",
+      "url": "",
+      "licence": "the game's own"
+    }
+  },
+  "loops": {
+    "swim": {
+      "about": "Water gliding past while swimming",
+      "volume_db": -9.0,
+      "file": "wikimedia_water/swim_loop.wav"
+    },
+    "underwater": {
+      "about": "The muffled sea beneath the surface",
+      "volume_db": -6.0,
+      "file": "wikimedia_water/underwater_loop.wav"
+    }
+  },
+  "events": {
+    "hop": {
+      "about": "A walking hop touches the ground",
+      "volume_db": -6.0,
+      "pitch": [
+        0.92,
+        1.08
+      ],
+      "gap": 0.12,
+      "positional": true,
+      "distance": 24.0,
+      "use": "soft_hop",
+      "sets": {
+        "soft_hop": [
+          "made/soft_hop_1.wav",
+          "made/soft_hop_2.wav",
+          "made/soft_hop_3.wav",
+          "made/soft_hop_4.wav",
+          "made/soft_hop_5.wav"
+        ],
+        "clay_synth": [
+          "made/clay_step_1.wav",
+          "made/clay_step_2.wav",
+          "made/clay_step_3.wav",
+          "made/clay_step_4.wav",
+          "made/clay_step_5.wav"
+        ],
+        "carpet": [
+          "kenney_impact_sounds/footstep_carpet_000.wav",
+          "kenney_impact_sounds/footstep_carpet_001.wav",
+          "kenney_impact_sounds/footstep_carpet_003.wav"
+        ],
+        "snow": [
+          "kenney_impact_sounds/footstep_snow_000.wav",
+          "kenney_impact_sounds/footstep_snow_001.wav",
+          "kenney_impact_sounds/footstep_snow_002.wav",
+          "kenney_impact_sounds/footstep_snow_003.wav",
+          "kenney_impact_sounds/footstep_snow_004.wav"
+        ]
+      }
+    },
+    "hop_run": {
+      "about": "A running hop, twice as often",
+      "like": "hop",
+      "volume_db": -8.0,
+      "pitch": [
+        1.0,
+        1.15
+      ]
+    },
+    "jump": {
+      "about": "Jumping off the ground",
+      "volume_db": -6.0,
+      "pitch": [
+        0.96,
+        1.04
+      ],
+      "gap": 0.15,
+      "positional": true,
+      "distance": 26.0,
+      "use": "synth",
+      "sets": {
+        "synth": [
+          "made/jump_1.wav",
+          "made/jump_2.wav",
+          "made/jump_3.wav"
+        ],
+        "digital": [
+          "kenney_digital_audio/phaseJump1.wav"
+        ]
+      }
+    },
+    "land": {
+      "about": "Landing; a longer fall is louder",
+      "volume_db": -3.0,
+      "pitch": [
+        0.92,
+        1.04
+      ],
+      "gap": 0.12,
+      "positional": true,
+      "distance": 30.0,
+      "use": "cushion",
+      "sets": {
+        "cushion": [
+          "made/land_1.wav",
+          "made/land_2.wav",
+          "made/land_3.wav",
+          "made/land_4.wav"
+        ],
+        "soft": [
+          "kenney_impact_sounds/impactSoft_heavy_000.wav",
+          "kenney_impact_sounds/impactSoft_heavy_001.wav",
+          "kenney_impact_sounds/impactSoft_heavy_002.wav"
+        ],
+        "clay_synth": [
+          "made/clay_land_1.wav",
+          "made/clay_land_2.wav",
+          "made/clay_land_3.wav"
+        ]
+      }
+    },
+    "water_enter": {
+      "about": "Going into water; falling in is louder than wading in",
+      "volume_db": -2.0,
+      "pitch": [
+        0.94,
+        1.06
+      ],
+      "gap": 0.4,
+      "positional": true,
+      "distance": 40.0,
+      "use": "recorded",
+      "sets": {
+        "recorded": [
+          "wikimedia_water/enter_1.wav",
+          "wikimedia_water/enter_2.wav",
+          "wikimedia_water/enter_3.wav",
+          "wikimedia_water/enter_4.wav",
+          "wikimedia_water/enter_5.wav"
+        ],
+        "synth": [
+          "made/splash_1.wav",
+          "made/splash_2.wav",
+          "made/splash_3.wav"
+        ]
+      }
+    },
+    "water_exit": {
+      "about": "Coming out of water",
+      "volume_db": -6.0,
+      "pitch": [
+        0.95,
+        1.05
+      ],
+      "gap": 0.4,
+      "positional": true,
+      "distance": 30.0,
+      "use": "recorded",
+      "sets": {
+        "recorded": [
+          "wikimedia_water/exit_1.wav",
+          "wikimedia_water/exit_2.wav",
+          "wikimedia_water/exit_3.wav",
+          "wikimedia_water/exit_4.wav"
+        ],
+        "synth": [
+          "made/surfacing_1.wav",
+          "made/surfacing_2.wav"
+        ]
+      }
+    },
+    "swim": {
+      "about": "One swimming stroke",
+      "volume_db": -13.0,
+      "pitch": [
+        0.88,
+        1.12
+      ],
+      "gap": 0.3,
+      "positional": true,
+      "distance": 22.0,
+      "use": "recorded",
+      "sets": {
+        "recorded": [
+          "agfx_water/stroke_1.wav",
+          "agfx_water/stroke_2.wav",
+          "agfx_water/stroke_3.wav",
+          "agfx_water/stroke_4.wav",
+          "agfx_water/stroke_5.wav",
+          "agfx_water/stroke_6.wav"
+        ],
+        "synth": [
+          "made/stroke_1.wav",
+          "made/stroke_2.wav",
+          "made/stroke_3.wav",
+          "made/stroke_4.wav"
+        ]
+      }
+    },
+    "chat_send": {
+      "about": "Your own message is said",
+      "volume_db": -9.0,
+      "pitch": [
+        0.98,
+        1.02
+      ],
+      "gap": 0.1,
+      "positional": false,
+      "distance": 0.0,
+      "use": "drop",
+      "sets": {
+        "drop": [
+          "kenney_interface_sounds/drop_004.wav"
+        ],
+        "blip": [
+          "kenney_interface_sounds/select_006.wav"
+        ]
+      }
+    },
+    "chat_receive": {
+      "about": "A message from someone too far away to hear their bubble",
+      "volume_db": -15.0,
+      "pitch": [
+        0.97,
+        1.03
+      ],
+      "gap": 0.25,
+      "positional": false,
+      "distance": 0.0,
+      "use": "tink",
+      "sets": {
+        "tink": [
+          "kenney_interface_sounds/glass_006.wav"
+        ],
+        "tick": [
+          "kenney_interface_sounds/tick_004.wav"
+        ]
+      }
+    },
+    "speech_bubble": {
+      "about": "A speech bubble pops up near you",
+      "volume_db": -6.0,
+      "pitch": [
+        0.95,
+        1.08
+      ],
+      "gap": 0.08,
+      "positional": true,
+      "distance": 30.0,
+      "use": "drop",
+      "sets": {
+        "drop": [
+          "kenney_interface_sounds/drop_003.wav"
+        ],
+        "synth": [
+          "made/bubble_pop_1.wav"
+        ]
+      }
+    },
+    "player_join": {
+      "about": "A player joins",
+      "volume_db": -8.0,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "gap": 1.5,
+      "positional": false,
+      "distance": 0.0,
+      "use": "rise",
+      "sets": {
+        "rise": [
+          "kenney_interface_sounds/maximize_009.wav"
+        ],
+        "chime": [
+          "kenney_interface_sounds/confirmation_001.wav"
+        ]
+      }
+    },
+    "player_leave": {
+      "about": "A player leaves",
+      "volume_db": -12.0,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "gap": 1.5,
+      "positional": false,
+      "distance": 0.0,
+      "use": "fall",
+      "sets": {
+        "fall": [
+          "kenney_interface_sounds/minimize_009.wav"
+        ],
+        "tap": [
+          "kenney_interface_sounds/back_002.wav"
+        ]
+      }
+    },
+    "ui_click": {
+      "about": "A button is pressed",
+      "volume_db": -11.0,
+      "pitch": [
+        0.98,
+        1.02
+      ],
+      "gap": 0.04,
+      "positional": false,
+      "distance": 0.0,
+      "group": "interface",
+      "priority": 0.0,
+      "use": "tick",
+      "sets": {
+        "tick": [
+          "kenney_interface_sounds/click_002.wav"
+        ],
+        "blip": [
+          "kenney_interface_sounds/select_002.wav"
+        ]
+      }
+    },
+    "ui_tab": {
+      "about": "A tab or a choice is switched",
+      "volume_db": -11.0,
+      "pitch": [
+        0.98,
+        1.02
+      ],
+      "gap": 0.04,
+      "positional": false,
+      "distance": 0.0,
+      "group": "interface",
+      "priority": 1.0,
+      "use": "switch",
+      "sets": {
+        "switch": [
+          "kenney_interface_sounds/switch_002.wav"
+        ],
+        "tick": [
+          "kenney_interface_sounds/tick_002.wav"
+        ]
+      }
+    },
+    "window_open": {
+      "about": "A window opens",
+      "volume_db": -10.0,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "gap": 0.05,
+      "positional": false,
+      "distance": 0.0,
+      "group": "interface",
+      "priority": 2.0,
+      "use": "tone",
+      "sets": {
+        "tone": [
+          "kenney_interface_sounds/maximize_008.wav"
+        ],
+        "swish": [
+          "kenney_interface_sounds/open_001.wav"
+        ]
+      }
+    },
+    "window_close": {
+      "about": "A window closes",
+      "volume_db": -11.0,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "gap": 0.05,
+      "positional": false,
+      "distance": 0.0,
+      "group": "interface",
+      "priority": 2.0,
+      "use": "tone",
+      "sets": {
+        "tone": [
+          "kenney_interface_sounds/minimize_008.wav"
+        ],
+        "swish": [
+          "kenney_interface_sounds/close_001.wav"
+        ]
+      }
+    },
+    "ui_error": {
+      "about": "The server refuses something",
+      "volume_db": -6.0,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "gap": 0.3,
+      "positional": false,
+      "distance": 0.0,
+      "group": "interface",
+      "priority": 5.0,
+      "use": "mid",
+      "sets": {
+        "mid": [
+          "kenney_interface_sounds/error_007.wav"
+        ],
+        "low": [
+          "kenney_interface_sounds/error_006.wav"
+        ]
+      }
+    },
+    "notice": {
+      "about": "The orange server notice",
+      "volume_db": -5.0,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "gap": 0.5,
+      "positional": false,
+      "distance": 0.0,
+      "group": "interface",
+      "priority": 6.0,
+      "use": "question",
+      "sets": {
+        "question": [
+          "kenney_interface_sounds/question_004.wav"
+        ],
+        "bong": [
+          "kenney_interface_sounds/bong_001.wav"
+        ]
+      }
+    },
+    "look_change": {
+      "about": "Your mood or what you wear changes",
+      "volume_db": -8.0,
+      "pitch": [
+        0.97,
+        1.03
+      ],
+      "gap": 0.1,
+      "positional": false,
+      "distance": 0.0,
+      "use": "pluck",
+      "sets": {
+        "pluck": [
+          "kenney_interface_sounds/pluck_001.wav"
+        ],
+        "drop": [
+          "kenney_interface_sounds/drop_002.wav"
+        ],
+        "cloth": [
+          "kenney_rpg_audio/cloth1.wav",
+          "kenney_rpg_audio/cloth2.wav"
+        ]
+      }
+    },
+    "build_place": {
+      "about": "Building: a part is placed",
+      "volume_db": -5.0,
+      "pitch": [
+        0.96,
+        1.04
+      ],
+      "gap": 0.05,
+      "positional": true,
+      "distance": 40.0,
+      "use": "tactile",
+      "sets": {
+        "tactile": [
+          "made/build_place_1.wav",
+          "made/build_place_2.wav",
+          "made/build_place_3.wav"
+        ],
+        "wood": [
+          "minetest_mito551/place_1.wav",
+          "minetest_mito551/place_2.wav",
+          "minetest_mito551/place_3.wav"
+        ]
+      }
+    },
+    "build_delete": {
+      "about": "Building: a part is deleted",
+      "volume_db": -6.0,
+      "pitch": [
+        0.96,
+        1.04
+      ],
+      "gap": 0.05,
+      "positional": true,
+      "distance": 40.0,
+      "use": "tactile",
+      "sets": {
+        "tactile": [
+          "made/build_delete_1.wav",
+          "made/build_delete_2.wav",
+          "made/build_delete_3.wav"
+        ],
+        "wood": [
+          "minetest_mito551/remove_1.wav",
+          "minetest_mito551/remove_2.wav"
+        ]
+      }
+    },
+    "build_select": {
+      "about": "Building: a part is selected",
+      "volume_db": -10.0,
+      "pitch": [
+        0.98,
+        1.02
+      ],
+      "gap": 0.04,
+      "positional": false,
+      "distance": 0.0,
+      "use": "blip",
+      "sets": {
+        "blip": [
+          "kenney_interface_sounds/select_001.wav"
+        ]
+      }
+    },
+    "build_tool": {
+      "about": "Building: the tool is switched",
+      "volume_db": -10.0,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "gap": 0.05,
+      "positional": false,
+      "distance": 0.0,
+      "group": "interface",
+      "priority": 3.0,
+      "use": "toggle",
+      "sets": {
+        "toggle": [
+          "kenney_interface_sounds/toggle_001.wav"
+        ],
+        "metal": [
+          "kenney_rpg_audio/metalClick.wav"
+        ]
+      }
+    },
+    "map_open": {
+      "about": "The galactic map opens",
+      "volume_db": -8.0,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "gap": 0.2,
+      "positional": false,
+      "distance": 0.0,
+      "group": "interface",
+      "priority": 4.0,
+      "use": "tone",
+      "sets": {
+        "tone": [
+          "kenney_interface_sounds/maximize_006.wav"
+        ]
+      }
+    },
+    "map_close": {
+      "about": "The galactic map closes",
+      "volume_db": -9.0,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "gap": 0.2,
+      "positional": false,
+      "distance": 0.0,
+      "group": "interface",
+      "priority": 4.0,
+      "use": "tone",
+      "sets": {
+        "tone": [
+          "kenney_interface_sounds/minimize_006.wav"
+        ]
+      }
+    },
+    "teleport": {
+      "about": "You are carried somewhere else",
+      "volume_db": -6.0,
+      "pitch": [
+        1.0,
+        1.0
+      ],
+      "gap": 0.3,
+      "positional": false,
+      "distance": 0.0,
+      "use": "synth",
+      "sets": {
+        "synth": [
+          "made/whisk_1.wav"
+        ],
+        "digital": [
+          "kenney_digital_audio/phaserUp2.wav"
+        ]
+      }
+    },
+    "connection_lost": {
+      "about": "The connection to the server is lost",
+      "like": "notice",
+      "pitch": [
+        0.75,
+        0.75
+      ],
+      "priority": 7.0
+    }
+  }
+}

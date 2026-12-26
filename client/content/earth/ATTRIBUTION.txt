@@ -1,0 +1,48 @@
+OpenPBRP Earth atlas — data attribution and modifications
+
+Modern boundaries and land-cover colours: Natural Earth.
+Admin-0 and admin-1, 1:10m, version 5.1.1; lake outlines, 1:10m;
+Natural Earth I shaded relief,
+1:50m, version 3.2.0. Public domain.
+https://www.naturalearthdata.com/
+https://www.naturalearthdata.com/about/terms-of-use/
+
+Historical polity boundaries: Cliopatria, Seshat Global History Databank
+and its contributors. Licensed under Creative Commons Attribution 4.0
+International (CC BY 4.0).
+https://github.com/Seshat-Global-History-Databank/cliopatria
+https://creativecommons.org/licenses/by/4.0/
+The exact source revision and file checksums are recorded in sources.json.
+Changes: selected historical snapshots, date-line repair, geometric
+simplification, clipping/intersection with modern subdivisions, suppression
+of small splits, conversion to province tiles, SVG, GeoJSON and index raster.
+Historical maps have uncertain boundaries and uneven regional coverage.
+Tile memberships are approximate after small-fragment suppression.
+No endorsement by the data authors is implied.
+
+Elevation: NOAA National Centers for Environmental Information,
+ETOPO 2022, 60 arc-second ice surface, version 1.
+NOAA National Centers for Environmental Information. 2022: ETOPO 2022
+15 Arc-Second Global Relief Model. https://doi.org/10.25921/fd45-gt74
+Accessed 2026-10-03. CC0 1.0 Universal Public Domain Dedication.
+https://creativecommons.org/publicdomain/zero/1.0/
+https://www.ncei.noaa.gov/products/etopo-global-relief-model
+https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/
+Changes: global resampling to 4096 x 2048, north-up orientation, signed
+elevations encoded over -12000 to +9000 metres. No coastal taper or seabed
+flattening. The game exaggerates vertical relief. Separate lake water levels
+are estimated from median ETOPO samples along Natural Earth lake shores;
+the Caspian is recovered as a closed basin from the geographic water mask.
+These estimates are not surveyed lake levels. Ocean water uses zero elevation.
+
+This generated atlas contains no Europa Universalis or Salihanum terrain.
+Retain this file and sources.json when distributing the atlas or plugin pack.
+
+Ground detail textures (client/content/earth/ground): resampled to 512 x 512 layers
+from the owner's generated materials. Grass, its normal map and gravel were written
+by source/yoshino_park_materials.py from procedural noise blended with Poly Haven
+scans (Grass Ground; Gravel Stones by Amal Kumar). Rock and its normal map are fully
+procedural, from source/utopia/utopia_materials.py. Dry beach sand and its normal map
+are the Poly Haven scan "dense_sand", recoloured by the owner's material pipeline to
+a measured sand colour; wet sand is the Poly Haven scan "damp_beach_sand_02",
+recoloured likewise. Poly Haven assets are CC0 1.0, https://polyhaven.com/.

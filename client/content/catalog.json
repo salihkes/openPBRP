@@ -1,0 +1,967 @@
+{
+  "shapes": {
+    "auto": {
+      "label": "Auto (by flag)",
+      "kind": "auto"
+    },
+    "ball": {
+      "label": "Countryball",
+      "kind": "round",
+      "size": [1.0, 1.0, 1.0],
+      "eye_scale": 1.0,
+      "eye_offset_y": 0.0,
+      "squash": 0.2,
+      "bounce": 0.3
+    },
+    "tesseract": {
+      "label": "Tesseract",
+      "kind": "hypercube",
+      "size": [1.0, 1.0, 1.0],
+      "power": 12.0,
+      "face_opacity": 0.5,
+      "frame_extent": 3.2,
+      "eye_scale": 0.78,
+      "eye_offset_y": 0.0,
+      "squash": 0.07,
+      "bounce": 0.18,
+      "flags": ["israel", "il", "isr"]
+    },
+    "rectangle_vertical": {
+      "label": "Tall rectangle",
+      "kind": "box",
+      "size": [0.76, 1.35, 0.78],
+      "power": 12.0,
+      "eye_scale": 0.76,
+      "eye_offset_y": 0.0,
+      "squash": 0.07,
+      "bounce": 0.18
+    },
+    "rectangle_horizontal": {
+      "label": "Wide rectangle",
+      "kind": "box",
+      "size": [1.4, 0.82, 0.78],
+      "power": 12.0,
+      "eye_scale": 1.0,
+      "eye_offset_y": 0.0,
+      "squash": 0.07,
+      "bounce": 0.18,
+      "flags": ["kazakhstan", "kz", "kaz"]
+    },
+    "triangle": {
+      "label": "Triangle",
+      "kind": "triangle",
+      "size": [1.12, 1.15, 0.78],
+      "power": 14.0,
+      "eye_scale": 0.68,
+      "eye_offset_y": -0.45,
+      "squash": 0.07,
+      "bounce": 0.18,
+      "flags": ["singapore", "sg", "sgp"]
+    },
+    "cube": {
+      "label": "Cube",
+      "kind": "box",
+      "size": [1.0, 1.15, 1.03],
+      "power": 12.0,
+      "eye_scale": 1.0,
+      "eye_offset_y": 0.0,
+      "squash": 0.07,
+      "bounce": 0.18,
+      "flags": ["michigan", "us_mi", "usa_mi", "us_michigan", "usa_michigan", "mi"]
+    }
+  },
+  "moods": {
+    "neutral": {
+      "label": "Neutral",
+      "eyes": "res://content/countryball/eyes_neutral.png"
+    },
+    "happy": {
+      "label": "Happy",
+      "eyes": "res://content/countryball/eyes_happy.png"
+    },
+    "sad": {
+      "label": "Sad",
+      "eyes": "res://content/countryball/eyes_sad.png"
+    },
+    "serious": {
+      "label": "Serious",
+      "eyes": "res://content/countryball/eyes_serious.png"
+    },
+    "angry": {
+      "label": "Angry",
+      "eyes": "res://content/countryball/eyes_angry.png"
+    }
+  },
+  "items": {
+    "gentleman_hat": {
+      "pack": "gentleman",
+      "scene": "res://content/gentleman/hat.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Gentleman top hat"
+    },
+    "gentleman_monocle": {
+      "pack": "gentleman",
+      "scene": "res://content/gentleman/monocle.tscn",
+      "slot": "face",
+      "fit": "wrap",
+      "on": "eyes",
+      "label": "Gentleman monocle"
+    },
+    "bow_tie": {
+      "pack": "neckwear",
+      "scene": "res://content/neckwear/bow_tie.tscn",
+      "slot": "neck",
+      "fit": "seat",
+      "label": "Bow tie"
+    },
+    "glasses": {
+      "pack": "eyewear",
+      "scene": "res://content/eyewear/glasses.tscn",
+      "slot": "face",
+      "fit": "seat",
+      "on": "eyes",
+      "label": "Glasses"
+    },
+    "scarf": {
+      "pack": "neckwear",
+      "scene": "res://content/neckwear/scarf.tscn",
+      "slot": "neck",
+      "fit": "wrap",
+      "label": "Scarf"
+    },
+    "hair_bow": {
+      "pack": "hats",
+      "scene": "res://content/hats/hair_bow.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Ribbon bow"
+    },
+    "fedora": {
+      "pack": "civilian_hats",
+      "scene": "res://content/civilian_hats/fedora.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Fedora"
+    },
+    "bowler": {
+      "pack": "civilian_hats",
+      "scene": "res://content/civilian_hats/bowler.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Bowler hat"
+    },
+    "boater": {
+      "pack": "civilian_hats",
+      "scene": "res://content/civilian_hats/boater.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Straw boater"
+    },
+    "cowboy": {
+      "pack": "civilian_hats",
+      "scene": "res://content/civilian_hats/cowboy.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Cowboy hat"
+    },
+    "tricorne": {
+      "pack": "civilian_hats",
+      "scene": "res://content/civilian_hats/tricorne.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Tricorne"
+    },
+    "crown": {
+      "pack": "civilian_hats",
+      "scene": "res://content/civilian_hats/crown.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Jewelled crown"
+    },
+    "baseball_cap": {
+      "pack": "civilian_hats",
+      "scene": "res://content/civilian_hats/baseball_cap.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Baseball cap"
+    },
+    "hard_hat": {
+      "pack": "civilian_hats",
+      "scene": "res://content/civilian_hats/hard_hat.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Hard hat"
+    },
+    "chef_hat": {
+      "pack": "civilian_hats",
+      "scene": "res://content/civilian_hats/chef_hat.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Chef’s toque"
+    },
+    "sun_hat": {
+      "pack": "civilian_hats",
+      "scene": "res://content/civilian_hats/sun_hat.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Sun hat"
+    },
+    "beanie": {
+      "pack": "civilian_hats",
+      "scene": "res://content/civilian_hats/beanie.tscn",
+      "slot": "head",
+      "fit": "wrap",
+      "label": "Knit beanie"
+    },
+    "beret": {
+      "pack": "hats",
+      "scene": "res://content/hats/beret.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Beret"
+    },
+    "fez": {
+      "pack": "hats",
+      "scene": "res://content/hats/fez.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Fez"
+    },
+    "officer_cap": {
+      "pack": "military_hats",
+      "scene": "res://content/military_hats/officer_cap.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Officer’s peaked cap"
+    },
+    "pickelhaube": {
+      "pack": "military_hats",
+      "scene": "res://content/military_hats/pickelhaube.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Prussian Pickelhaube"
+    },
+    "ushanka": {
+      "pack": "hats",
+      "scene": "res://content/hats/ushanka.tscn",
+      "slot": "head",
+      "fit": "wrap",
+      "label": "Ushanka"
+    },
+    "medals": {
+      "pack": "medals",
+      "scene": "res://content/medals/medals.tscn",
+      "slot": "decoration",
+      "fit": "wrap",
+      "label": "Medals",
+      "on": "eyes"
+    },
+    "prussian_tunic": {
+      "pack": "uniforms",
+      "scene": "res://content/uniforms/prussian_tunic.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Prussian dress tunic"
+    },
+    "stahlhelm": {
+      "pack": "military_hats",
+      "scene": "res://content/military_hats/stahlhelm.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "German M16 helmet"
+    },
+    "adrian": {
+      "pack": "military_hats",
+      "scene": "res://content/military_hats/adrian.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "French Adrian helmet"
+    },
+    "brodie": {
+      "pack": "military_hats",
+      "scene": "res://content/military_hats/brodie.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "British Brodie helmet"
+    },
+    "field_grey": {
+      "pack": "uniforms",
+      "scene": "res://content/uniforms/field_grey.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "WWI German field tunic"
+    },
+    "horizon_blue": {
+      "pack": "uniforms",
+      "scene": "res://content/uniforms/horizon_blue.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "WWI French greatcoat"
+    },
+    "service_dress": {
+      "pack": "uniforms",
+      "scene": "res://content/uniforms/service_dress.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "WWI British service dress"
+    },
+    "combat_helmet": {
+      "pack": "military_hats",
+      "scene": "res://content/military_hats/combat_helmet.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Modern combat helmet"
+    },
+    "camo_helmet": {
+      "pack": "military_hats",
+      "scene": "res://content/military_hats/camo_helmet.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Woodland camo helmet"
+    },
+    "desert_helmet": {
+      "pack": "military_hats",
+      "scene": "res://content/military_hats/desert_helmet.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Desert camo helmet"
+    },
+    "combat_vest": {
+      "pack": "uniforms",
+      "scene": "res://content/uniforms/combat_vest.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Modern combat vest"
+    },
+    "woodland_camo": {
+      "pack": "uniforms",
+      "scene": "res://content/uniforms/woodland_camo.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Woodland camouflage"
+    },
+    "desert_camo": {
+      "pack": "uniforms",
+      "scene": "res://content/uniforms/desert_camo.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Desert camouflage"
+    },
+    "tiered_crown": {
+      "pack": "imperial_hats",
+      "scene": "res://content/imperial_hats/tiered_crown.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Venetian helmet-crown"
+    },
+    "parade_fez": {
+      "pack": "imperial_hats",
+      "scene": "res://content/imperial_hats/parade_fez.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Plumed parade fez"
+    },
+    "grand_turban": {
+      "pack": "turbans",
+      "scene": "res://content/turbans/grand_turban.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Grand turban"
+    },
+    "royal_kaftan": {
+      "pack": "court_dress",
+      "scene": "res://content/court_dress/royal_kaftan.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Jewelled kaftan"
+    },
+    "parade_coat": {
+      "pack": "court_dress",
+      "scene": "res://content/court_dress/parade_coat.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Sash dress coat"
+    },
+    "velvet_kaftan": {
+      "pack": "court_dress",
+      "scene": "res://content/court_dress/velvet_kaftan.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Velvet kaftan"
+    },
+    "plume_turban": {
+      "pack": "turbans",
+      "scene": "res://content/turbans/plume_turban.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Plumed turban"
+    },
+    "beaded_crown": {
+      "pack": "court_crowns",
+      "scene": "res://content/court_crowns/beaded_crown.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "brim": "Body",
+      "label": "Ming mianguan"
+    },
+    "sun_crown": {
+      "pack": "court_crowns",
+      "scene": "res://content/court_crowns/sun_crown.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "brim": "Body",
+      "label": "Imperial benkan"
+    },
+    "fur_mantle": {
+      "pack": "court_dress",
+      "scene": "res://content/court_dress/fur_mantle.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Fur-lined mantle"
+    },
+    "imperial_robe": {
+      "pack": "court_dress",
+      "scene": "res://content/court_dress/imperial_robe.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Ming dragon robe"
+    },
+    "sun_robe": {
+      "pack": "court_dress",
+      "scene": "res://content/court_dress/sun_robe.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Enthronement robe"
+    },
+    "sunglasses": {
+      "pack": "facewear",
+      "scene": "res://content/facewear/sunglasses.tscn",
+      "slot": "face",
+      "fit": "wrap",
+      "label": "Dark sunglasses",
+      "on": "eyes"
+    },
+    "aviators": {
+      "pack": "facewear",
+      "scene": "res://content/facewear/aviators.tscn",
+      "slot": "face",
+      "fit": "wrap",
+      "label": "Aviator shades",
+      "on": "eyes"
+    },
+    "eyepatch": {
+      "pack": "facewear",
+      "scene": "res://content/facewear/eyepatch.tscn",
+      "slot": "face",
+      "fit": "wrap",
+      "label": "Eyepatch",
+      "on": "eyes"
+    },
+    "flight_goggles": {
+      "pack": "facewear",
+      "scene": "res://content/facewear/flight_goggles.tscn",
+      "slot": "face",
+      "fit": "wrap",
+      "label": "Flying goggles",
+      "on": "eyes"
+    },
+    "headphones": {
+      "pack": "facewear",
+      "scene": "res://content/facewear/headphones.tscn",
+      "slot": "head",
+      "fit": "wrap",
+      "label": "Headphones"
+    },
+    "gas_mask": {
+      "pack": "facewear",
+      "scene": "res://content/facewear/gas_mask.tscn",
+      "slot": "face",
+      "fit": "wrap",
+      "label": "WWI gas mask",
+      "on": "eyes"
+    },
+    "business_suit": {
+      "pack": "formalwear",
+      "scene": "res://content/formalwear/business_suit.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Business suit"
+    },
+    "tuxedo": {
+      "pack": "formalwear",
+      "scene": "res://content/formalwear/tuxedo.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Tuxedo"
+    },
+    "waistcoat": {
+      "pack": "formalwear",
+      "scene": "res://content/formalwear/waistcoat.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Waistcoat"
+    },
+    "necktie": {
+      "pack": "formalwear",
+      "scene": "res://content/formalwear/necktie.tscn",
+      "slot": "neck",
+      "fit": "wrap",
+      "label": "Necktie"
+    },
+    "cravat": {
+      "pack": "formalwear",
+      "scene": "res://content/formalwear/cravat.tscn",
+      "slot": "neck",
+      "fit": "wrap",
+      "label": "Cravat"
+    },
+    "bandana": {
+      "pack": "formalwear",
+      "scene": "res://content/formalwear/bandana.tscn",
+      "slot": "neck",
+      "fit": "wrap",
+      "label": "Bandana"
+    },
+    "raincoat": {
+      "pack": "formalwear",
+      "scene": "res://content/formalwear/raincoat.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Raincoat"
+    },
+    "royal_cape": {
+      "pack": "formalwear",
+      "scene": "res://content/formalwear/royal_cape.tscn",
+      "slot": "outerwear",
+      "fit": "wrap",
+      "label": "Ermine mantle",
+      "pin_lift": 0.32
+    },
+    "order_star": {
+      "pack": "medals",
+      "scene": "res://content/medals/order_star.tscn",
+      "slot": "decoration",
+      "fit": "wrap",
+      "label": "Breast star"
+    },
+    "ribbon_bar": {
+      "pack": "medals",
+      "scene": "res://content/medals/ribbon_bar.tscn",
+      "slot": "decoration",
+      "fit": "wrap",
+      "label": "Service ribbons"
+    },
+    "laurel_wreath": {
+      "pack": "regalia",
+      "scene": "res://content/regalia/laurel_wreath.tscn",
+      "slot": "head",
+      "fit": "wrap",
+      "label": "Laurel wreath"
+    },
+    "bicorne": {
+      "pack": "regalia",
+      "scene": "res://content/regalia/bicorne.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Bicorne"
+    },
+    "kabalak": {
+      "pack": "military_hats",
+      "scene": "res://content/military_hats/kabalak.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Ottoman kabalak"
+    },
+    "field_cap": {
+      "pack": "military_hats",
+      "scene": "res://content/military_hats/field_cap.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Austro-Hungarian cap"
+    },
+    "visor_cap": {
+      "pack": "military_hats",
+      "scene": "res://content/military_hats/visor_cap.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Russian field cap"
+    },
+    "ottoman_field": {
+      "pack": "uniforms",
+      "scene": "res://content/uniforms/ottoman_field.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Ottoman field tunic"
+    },
+    "austrian_field": {
+      "pack": "uniforms",
+      "scene": "res://content/uniforms/austrian_field.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Austro-Hungarian tunic"
+    },
+    "russian_field": {
+      "pack": "uniforms",
+      "scene": "res://content/uniforms/russian_field.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Russian gymnastiorka"
+    },
+    "campaign_hat": {
+      "pack": "military_hats",
+      "scene": "res://content/military_hats/campaign_hat.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Campaign hat"
+    },
+    "m1_helmet": {
+      "pack": "military_hats",
+      "scene": "res://content/military_hats/m1_helmet.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "M1 helmet"
+    },
+    "mk2_helmet": {
+      "pack": "military_hats",
+      "scene": "res://content/military_hats/mk2_helmet.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Mk II helmet"
+    },
+    "american_field": {
+      "pack": "uniforms",
+      "scene": "res://content/uniforms/american_field.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "US service coat"
+    },
+    "m41_jacket": {
+      "pack": "uniforms",
+      "scene": "res://content/uniforms/m41_jacket.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "M1941 jacket"
+    },
+    "battledress": {
+      "pack": "uniforms",
+      "scene": "res://content/uniforms/battledress.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "British battledress"
+    },
+    "sailor_cap": {
+      "pack": "service_hats",
+      "scene": "res://content/service_hats/sailor_cap.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Sailor cap"
+    },
+    "navy_cap": {
+      "pack": "service_hats",
+      "scene": "res://content/service_hats/navy_cap.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Naval peaked cap"
+    },
+    "flight_cap": {
+      "pack": "service_hats",
+      "scene": "res://content/service_hats/flight_cap.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Leather flying cap"
+    },
+    "sailor_jumper": {
+      "pack": "service_coats",
+      "scene": "res://content/service_coats/sailor_jumper.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Sailor jumper"
+    },
+    "naval_tunic": {
+      "pack": "service_coats",
+      "scene": "res://content/service_coats/naval_tunic.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Naval tunic"
+    },
+    "flight_jacket": {
+      "pack": "service_coats",
+      "scene": "res://content/service_coats/flight_jacket.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Flying jacket"
+    },
+    "peacekeeper_helmet": {
+      "pack": "service_hats",
+      "scene": "res://content/service_hats/peacekeeper_helmet.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "UN helmet"
+    },
+    "boonie_hat": {
+      "pack": "service_hats",
+      "scene": "res://content/service_hats/boonie_hat.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Boonie hat"
+    },
+    "peacekeeper_beret": {
+      "pack": "service_hats",
+      "scene": "res://content/service_hats/peacekeeper_beret.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "UN beret"
+    },
+    "flight_helmet": {
+      "pack": "service_hats",
+      "scene": "res://content/service_hats/flight_helmet.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Flight helmet"
+    },
+    "respirator": {
+      "pack": "facewear",
+      "scene": "res://content/facewear/respirator.tscn",
+      "slot": "face",
+      "fit": "wrap",
+      "label": "Modern respirator",
+      "on": "eyes"
+    },
+    "headset": {
+      "pack": "facewear",
+      "scene": "res://content/facewear/headset.tscn",
+      "slot": "head",
+      "fit": "wrap",
+      "label": "Radio headset"
+    },
+    "kalpak": {
+      "pack": "heritage",
+      "scene": "res://content/heritage/kalpak.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Fur kalpak"
+    },
+    "bork": {
+      "pack": "heritage",
+      "scene": "res://content/heritage/bork.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Pointed börk"
+    },
+    "janissary": {
+      "pack": "heritage",
+      "scene": "res://content/heritage/janissary.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Janissary börk",
+      "brim": "Body"
+    },
+    "tarboosh": {
+      "pack": "heritage",
+      "scene": "res://content/heritage/tarboosh.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Tarboosh"
+    },
+    "ak_kalpak": {
+      "pack": "heritage",
+      "scene": "res://content/heritage/ak_kalpak.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Ak-kalpak"
+    },
+    "tymak": {
+      "pack": "heritage",
+      "scene": "res://content/heritage/tymak.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Tymaq",
+      "brim": "Body"
+    },
+    "keffiyeh": {
+      "pack": "headwraps",
+      "scene": "res://content/headwraps/keffiyeh.tscn",
+      "slot": "head",
+      "fit": "wrap",
+      "label": "Keffiyeh and agal"
+    },
+    "ghutra": {
+      "pack": "headwraps",
+      "scene": "res://content/headwraps/ghutra.tscn",
+      "slot": "head",
+      "fit": "wrap",
+      "label": "Ghutra and agal"
+    },
+    "pagri": {
+      "pack": "headwraps",
+      "scene": "res://content/headwraps/pagri.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Pagri"
+    },
+    "dastar": {
+      "pack": "headwraps",
+      "scene": "res://content/headwraps/dastar.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Dastar"
+    },
+    "gandhi_cap": {
+      "pack": "headwraps",
+      "scene": "res://content/headwraps/gandhi_cap.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Gandhi cap"
+    },
+    "fila": {
+      "pack": "headwraps",
+      "scene": "res://content/headwraps/fila.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Yoruba fila"
+    },
+    "qing_hat": {
+      "pack": "traditional",
+      "scene": "res://content/traditional/qing_hat.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Qing official hat",
+      "brim": "Body"
+    },
+    "kabuto": {
+      "pack": "traditional",
+      "scene": "res://content/traditional/kabuto.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Kabuto",
+      "brim": "Body"
+    },
+    "gat": {
+      "pack": "traditional",
+      "scene": "res://content/traditional/gat.tscn",
+      "brim": "Body",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Gat"
+    },
+    "non_la": {
+      "pack": "traditional",
+      "scene": "res://content/traditional/non_la.tscn",
+      "brim": "Body",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Nón lá"
+    },
+    "mongol_hat": {
+      "pack": "traditional",
+      "scene": "res://content/traditional/mongol_hat.tscn",
+      "brim": "Body",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Mongolian hat"
+    },
+    "charro_sombrero": {
+      "pack": "traditional",
+      "scene": "res://content/traditional/charro_sombrero.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Charro sombrero"
+    },
+    "shako": {
+      "pack": "regalia",
+      "scene": "res://content/regalia/shako.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Shako"
+    },
+    "kepi": {
+      "pack": "regalia",
+      "scene": "res://content/regalia/kepi.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Képi"
+    },
+    "mitre": {
+      "pack": "regalia",
+      "scene": "res://content/regalia/mitre.tscn",
+      "brim": "Body",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Mitre"
+    },
+    "papal_tiara": {
+      "pack": "regalia",
+      "scene": "res://content/regalia/papal_tiara.tscn",
+      "brim": "Body",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Papal tiara"
+    },
+    "ethiopian_crown": {
+      "pack": "traditional",
+      "scene": "res://content/traditional/ethiopian_crown.tscn",
+      "slot": "head",
+      "fit": "seat",
+      "label": "Ethiopian crown"
+    },
+    "bishop_cape": {
+      "pack": "overcoats",
+      "scene": "res://content/overcoats/bishop_cape.tscn",
+      "slot": "outerwear",
+      "fit": "wrap",
+      "label": "Ceremonial cape",
+      "pin_lift": 0.25
+    },
+    "salwar": {
+      "pack": "overcoats",
+      "scene": "res://content/overcoats/salwar.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Şalvar and sash"
+    },
+    "red_serge": {
+      "pack": "overcoats",
+      "scene": "res://content/overcoats/red_serge.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Mountie red serge"
+    },
+    "deel": {
+      "pack": "overcoats",
+      "scene": "res://content/overcoats/deel.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Mongolian deel"
+    },
+    "frock_coat": {
+      "pack": "overcoats",
+      "scene": "res://content/overcoats/frock_coat.tscn",
+      "slot": "chest",
+      "fit": "wrap",
+      "label": "Frock coat"
+    },
+    "bisht": {
+      "pack": "overcoats",
+      "scene": "res://content/overcoats/bisht.tscn",
+      "slot": "outerwear",
+      "fit": "wrap",
+      "label": "Bisht",
+      "pin_lift": 0.25
+    },
+    "trench_coat": {
+      "pack": "overcoats",
+      "scene": "res://content/overcoats/trench_coat.tscn",
+      "slot": "outerwear",
+      "fit": "wrap",
+      "label": "Trench coat",
+      "pin_lift": 0.29
+    }
+  },
+  "default_look": {
+    "flag": "uk",
+    "shape": "auto",
+    "mood": "neutral",
+    "items": []
+  }
+}

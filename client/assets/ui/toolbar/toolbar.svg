@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="79" viewBox="0 0 1000 79">
+<defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#02b8da"/><stop offset=".37" stop-color="#009bc6"/><stop offset="1" stop-color="#009ac0"/>
+    </linearGradient>
+    <linearGradient id="handle" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#00bfe3"/><stop offset="1" stop-color="#0084b3"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2=".9" y2="1">
+      <stop stop-color="#64e3ef"/><stop offset=".22" stop-color="#14c4e3"/><stop offset=".55" stop-color="#057baa"/><stop offset="1" stop-color="#00b5d7"/>
+    </linearGradient>
+    <linearGradient id="button" x1=".1" y1="0" x2=".8" y2="1">
+      <stop stop-color="#0ec8e4"/><stop offset=".46" stop-color="#00a1c7"/><stop offset="1" stop-color="#016a9e"/>
+    </linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".65" stop-color="#f9ffff"/><stop offset="1" stop-color="#a6e4ee"/>
+    </linearGradient>
+    <g id="socket">
+      <ellipse cy="1" rx="28" ry="28" fill="#007aa9" opacity=".7"/>
+      <ellipse cy="2" rx="25.5" ry="25.5" fill="url(#rim)" stroke="#04628f" stroke-width="2"/>
+      <ellipse rx="21.5" ry="22.5" fill="url(#button)" stroke="#084878" stroke-width="2.8"/>
+      <path d="M-17 1C-20-10-11-20-2-20C8-20 17-13 18-7" fill="none" stroke="#5adbeb" stroke-width="2" opacity=".9"/>
+      <path d="M-14 16C-4 24 11 20 17 10" fill="none" stroke="#006793" stroke-width="3" opacity=".7"/>
+    </g>
+    <g id="empty">
+      <ellipse cx="1" cy="2" rx="24.5" ry="25" fill="#0289b3" opacity=".44"/>
+      <ellipse rx="23" ry="24" fill="#009ec1" stroke="#048eb9" stroke-width="3"/>
+      <path d="M-20 5C-25-7-14-23-2-24C10-24 20-15 21-4" fill="none" stroke="#16accb" stroke-width="2"/>
+    </g>
+
+<g xmlns="http://www.w3.org/2000/svg" id="chat_icon"><use href="#socket" />
+    <path d="M-15-3C-15-10-8-14 0-14S15-10 15-3C15 3 10 8 3 8L0 16L-2 8C-10 8-15 4-15-3Z" fill="url(#white)" stroke="#07395a" stroke-width="2" />
+    <path d="M-9-7H8M-10-3H9M-9 1H7" fill="none" stroke="#174b61" stroke-width="1.4" />
+    <path d="M9 9Q10 14 4 17" fill="none" stroke="#013857" stroke-width="2" />
+  </g>
+  
+<g id="player_icon"><use href="#socket"/></g>
+  
+<g xmlns="http://www.w3.org/2000/svg" id="circle_icon"><use href="#socket" />
+    <ellipse cx="1" cy="-2" rx="14" ry="15" fill="#0087a9" />
+    <circle cy="-3" r="12.5" fill="url(#white)" stroke="#c5eff1" stroke-width="1" />
+  </g>
+  
+<g id="emotion_icon"><use href="#socket"/></g>
+  
+<g xmlns="http://www.w3.org/2000/svg" id="help_icon"><use href="#socket" />
+    <circle cy="-1" r="15" fill="url(#white)" stroke="#084362" stroke-width="2" />
+    <path d="M-6-7C-6-15 9-14 9-6C9-2 2-1 2 3H-3C-4-4 4-5 4-8C4-11-1-11-1-7Z" fill="#075083" />
+    <circle cx="-.5" cy="8" r="2.6" fill="#075083" />
+  </g>
+
+<g id="star_icon"><use href="#socket"/>
+  <path d="M0-17L5-6L18-5L8 3L10 16L0 10L-11 16L-8 3L-18-5L-5-7Z" fill="#ffc344" stroke="#fff082" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M0-15V0L-10 14L-7 2L-16-4L-4-6Z" fill="#ffdf78"/>
+  <path d="M0 0L9 14L7 2L16-4L4-5Z" fill="#ee920b"/>
+</g>
+<g id="friends_icon"><use href="#socket"/></g>
+<g id="home_icon"><use href="#socket"/>
+  <path d="M-13-4L0-16L14-5V13L2 18L-12 12Z" fill="#fffce6" stroke="#183a55" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M-13-4L0-16L15-6L11-2L0-10L-9 1Z" fill="#ffc759" stroke="#705c3b" stroke-width="1.5"/>
+  <path d="M2 1L9-2V13L2 16Z" fill="#0a577a"/>
+  <path d="M-9 1L-2 5V13L-9 10Z" fill="#ece9dd"/>
+</g>
+</defs>
+<!-- Compact single-row interpretation of the supplied toolbar references. -->
+<path d="M9 81V40C9 22 22 9 41 9H959C978 9 992 22 992 40V81" fill="url(#body)" stroke="#053658" stroke-width="3.5"/>
+<path d="M14 81V40C14 24 26 14 42 14H959C975 14 987 25 987 40V81" fill="none" stroke="#50dbe8" stroke-width="3"/>
+<path d="M19 81V41Q19 19 43 19H958Q982 19 982 41V81" fill="none" stroke="#00aed5" stroke-width="3"/>
+<rect x="241" y="23" width="516" height="48" rx="24" fill="#0380ad"/>
+<rect x="245" y="27" width="510" height="41" rx="21" fill="#043863"/>
+<path d="M263 69H733" fill="none" stroke="#25b4d0" stroke-width="1.4"/>
+<use href="#chat_icon" transform="translate(52 45) scale(.86)"/>
+<use href="#emotion_icon" transform="translate(104 45) scale(.86)"/>
+<use href="#player_icon" transform="translate(156 45) scale(.86)"/>
+<use href="#circle_icon" transform="translate(208 45) scale(.86)"/>
+<use href="#chat_icon" transform="translate(733 45) scale(.86)"/>
+<use href="#star_icon" transform="translate(785 45) scale(.86)"/>
+<use href="#friends_icon" transform="translate(837 45) scale(.86)"/>
+<use href="#home_icon" transform="translate(889 45) scale(.86)"/>
+<use href="#help_icon" transform="translate(941 45) scale(.86)"/>
+</svg>

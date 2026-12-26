@@ -1,0 +1,19 @@
+{
+  "types": {
+    "note": {"str": 64, "min": 1}
+  },
+  "client": {
+    "say": {"about": "Answered to the sender alone.", "fields": {"text": "note"}},
+    "shout": {"fields": {"text": "note", "to_me_too": "bool"}},
+    "where": {"fields": {}},
+    "fail": {"fields": {}},
+    "misuse": {"fields": {"how": "key"}}
+  },
+  "server": {
+    "said": {"fields": {"by": "name", "text": "note"}},
+    "hello": {"fields": {"present": {"array": "name", "max": 4096}}},
+    "left": {"fields": {"name": "name"}},
+    "spot": {"fields": {"p": "vec3", "role": "key", "builder": "bool"}},
+    "blob": {"fields": {"data": "object"}}
+  }
+}

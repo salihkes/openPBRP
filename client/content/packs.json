@@ -1,0 +1,9 @@
+{
+  "required": [
+    "countryball",
+    "earth",
+    "galaxy",
+    "sky",
+    "sounds"
+  ]
+}

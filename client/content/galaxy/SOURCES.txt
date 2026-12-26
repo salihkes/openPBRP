@@ -1,0 +1,197 @@
+Galaxy pack: where the numbers come from
+========================================
+
+Everything was fetched on 2026-12-26 unless marked "from memory". Values marked
+that way could not be re-fetched and are listed again at the end.
+
+
+sol.json
+--------
+
+Orbital elements and their rates (a, e, I, L, long.peri., long.node), the frame
+and the J2000 obliquity of 23.43928 degrees:
+  E. M. Standish and J. G. Williams, "Approximate Positions of the Planets",
+  JPL Solar System Dynamics, Table 1 (mean ecliptic and equinox of J2000, valid
+  1800 AD to 2050 AD). https://ssd.jpl.nasa.gov/planets/approx_pos.html
+  Copied digit for digit. The row for Earth is the Earth-Moon barycentre; the
+  code moves it to Earth's centre with the Moon's mass share.
+  Stated accuracy over 1800-2050: 15" to 40" for Mercury to Mars, 400" for
+  Jupiter, 600" for Saturn, 50" for Uranus, 10" for Neptune.
+
+Radius, mass, GM, sidereal orbit and rotation periods, obliquity to orbit, north
+pole right ascension and declination:
+  D. R. Williams, NASA NSSDCA Planetary Fact Sheets,
+  https://nssdc.gsfc.nasa.gov/planetary/factsheet/ (mercuryfact.html ...
+  neptunefact.html, sunfact.html, moonfact.html).
+  Radii are equatorial (1 bar level for the giants); the Sun's is its volumetric
+  mean radius. Pole positions are the J2000 constants; their slow drift per
+  century, and Neptune's periodic term, are left out.
+
+Saturn's rings (inner edge of the C ring, outer edge of the A ring, and the
+Cassini division between the B ring's outer and the A ring's inner edge):
+  NSSDCA Saturnian Rings Fact Sheet,
+  https://nssdc.gsfc.nasa.gov/planetary/factsheet/satringfact.html
+
+The Moon's mean orbit (semi-major axis, perigee, apogee, eccentricity,
+inclination, periods): NSSDCA Moon Fact Sheet, as above.
+
+The Moon's position series (longitude, latitude, horizontal parallax):
+  "Low-precision formulae for geocentric coordinates of the Moon", The
+  Astronomical Almanac, section D (US Naval Observatory and HM Nautical Almanac
+  Office). FROM MEMORY. Checked instead against JPL Horizons, see below.
+
+The Moon's pole (269.9949, 66.5392): IAU Working Group on Cartographic
+Coordinates and Rotational Elements, constant terms. FROM MEMORY. It only
+orients the Moon's sphere on the map.
+
+Colours ("color", "haze_color") and "banded" are display choices, not
+measurements.
+
+
+stars.json
+----------
+
+The 288 stars of visual magnitude 3.5 or brighter: which stars, their V
+magnitudes, positions, proper motions and HD numbers:
+  The Hipparcos Catalogue (ESA 1997, SP-1200), table "hipparcos" of NASA HEASARC,
+  https://heasarc.gsfc.nasa.gov/xamin/vo/tap
+  Positions are given there for epoch J1991.25 (ICRS); they were moved to epoch
+  J2000.0 with the catalogued proper motions.
+
+Their distances:
+  F. van Leeuwen 2007, "Hipparcos, the New Reduction", table "hipnewcat" of NASA
+  HEASARC. distance_ly = 3261.5637769 / parallax in milliarcseconds.
+  Where the parallax is under three times its standard error the distance is
+  null: Omicron2 Canis Majoris, Almaaz (Epsilon Aurigae) and Beta Phoenicis.
+  Alpha Centauri A and B (Rigil Kentaurus, Toliman) are the exception: their
+  Hipparcos parallaxes are skewed by their mutual orbit, so their distance is
+  from the RECONS parallax of 0.74723 arcseconds (see below).
+
+Their spectral types and Bayer or Flamsteed designations:
+  D. Hoffleit and W. H. Warren 1991, The Bright Star Catalogue, 5th revised
+  edition (Yale), file bsc5.dat, http://tdc-www.harvard.edu/catalogs/bsc5.html
+  Four stars have no designation there and were named FROM MEMORY: N Velorum
+  (HIP 46701), p Carinae (HIP 51576), q Carinae (HIP 50371), a Carinae (HIP 45080).
+
+Their proper names:
+  IAU Working Group on Star Names, IAU Catalog of Star Names (IAU-CSN), edition of
+  2022-04-04, https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt
+  Stars without an IAU name carry their Bayer or Flamsteed designation.
+
+The 27 fainter nearby stars (position at 2000.0, parallax, V magnitude, spectral
+type): the first star of each of the 30 nearest systems, where it is not already
+among the bright stars:
+  RECONS (Research Consortium On Nearby Stars), "The One Hundred Nearest Star
+  Systems", as of 2012-01-01, http://www.recons.org/TOP100.posted.htm
+  Later discoveries (Luhman 16, WISE 0855-0714) have no V magnitude and are not
+  included.
+
+TRAPPIST-1 (position, distance, V magnitude, spectral type): NASA Exoplanet
+Archive, Planetary Systems Composite Parameters, as for kepler.json.
+
+"classes": colours after Mitchell Charity, "What color are the stars?"
+(http://www.vendian.org/mncharity/dir3/starcolor/), FROM MEMORY; the L, T and D
+entries are display choices. "min_teff_k" are the conventional approximate lower
+temperatures of each class, used only to colour a star whose type is not given.
+
+"galactic_center": position of Sagittarius A* after Reid and Brunthaler 2004;
+distance 8178 parsecs after the GRAVITY Collaboration 2019. FROM MEMORY.
+
+
+kepler.json
+-----------
+
+Every field of every system and planet:
+  NASA Exoplanet Archive, Planetary Systems Composite Parameters table
+  ("pscomppars"), https://exoplanetarchive.ipac.caltech.edu/TAP
+  Columns: ra, dec, sy_dist (parsecs, times 3.2615637769), sy_vmag, st_spectype,
+  st_teff, st_rad, st_mass, sy_snum, cb_flag, pl_letter, pl_orbper, pl_orbsmax,
+  pl_rade, pl_orbeccen, pl_orbincl, pl_tranmid, pl_eqt, disc_year.
+  Kepler-90 is listed there under the host name KOI-351.
+  An eccentricity the archive flags as an upper or lower limit is null here (18
+  planets). A null spectral type means the archive gives none; the temperature
+  is given instead.
+  The composite table mixes values from several papers for one planet. Two
+  semi-major axes are about 22% smaller than the planet's period and its star's
+  listed mass imply (Kepler-186 c, Kepler-1649 c); they are kept as published.
+
+"field" (centre at right ascension 19h 22m 40s, declination +44 deg 30', and
+115 square degrees): NASA Kepler mission description. FROM MEMORY. All twenty
+systems lie within 10 degrees of that centre, as they must.
+
+
+Rebuilding stars.json and kepler.json
+-------------------------------------
+
+sol.json is written by hand from the sources above. The other two files are
+built by tools/bake/galaxy_data.py from seven downloads, saved under these
+names in one folder:
+
+  iau_csn.txt        https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt
+  bsc5.dat           http://tdc-www.harvard.edu/catalogs/bsc5.dat.gz, unzipped
+  recons.html        http://www.recons.org/TOP100.posted.htm
+  hip_bright.txt     NASA HEASARC, the query below against "hipparcos"
+  hipnew_bright.txt  NASA HEASARC, the query below against "hipnewcat"
+  kepler_all.csv     NASA Exoplanet Archive, the first query below
+  trappist.csv       NASA Exoplanet Archive, the second query below
+
+HEASARC answers at https://heasarc.gsfc.nasa.gov/xamin/vo/tap/sync with the
+parameters REQUEST=doQuery, LANG=ADQL, FORMAT=text and QUERY set to:
+
+  SELECT hip_number, vmag, ra_deg, dec_deg, parallax, parallax_error, pm_ra,
+  pm_dec, spect_type, hd_id, ccdm_id, hip_var_type FROM hipparcos
+  WHERE vmag < 3.6 ORDER BY vmag
+
+  SELECT hip_number, parallax, parallax_error, ra, dec, pm_ra, pm_dec, hip_mag
+  FROM hipnewcat WHERE hip_mag < 4.3
+
+The Exoplanet Archive answers at
+https://exoplanetarchive.ipac.caltech.edu/TAP/sync with the parameters
+format=csv and query set to:
+
+  select hostname,pl_letter,pl_name,ra,dec,sy_dist,st_spectype,st_teff,st_rad,
+  st_mass,sy_vmag,sy_kepmag,sy_snum,sy_pnum,pl_orbper,pl_orbsmax,pl_orbsmaxlim,
+  pl_rade,pl_radelim,pl_bmasse,pl_bmasselim,pl_bmassprov,pl_orbeccen,
+  pl_orbeccenlim,pl_orbincl,pl_tranmid,pl_eqt,disc_year,cb_flag
+  from pscomppars where hostname in ('Kepler-22','Kepler-452','Kepler-186',
+  'Kepler-62','Kepler-442','KOI-351','Kepler-16','Kepler-11','Kepler-10',
+  'Kepler-444','Kepler-37','Kepler-69','Kepler-1649','Kepler-438','Kepler-20',
+  'Kepler-36','Kepler-47','Kepler-296','Kepler-138','Kepler-1229')
+  order by hostname,pl_letter
+
+  select hostname,ra,dec,sy_dist,st_spectype,sy_vmag from pscomppars
+  where hostname = 'TRAPPIST-1'
+
+Then, from the project root:
+
+  python tools/bake/galaxy_data.py <download folder> client/content/galaxy
+
+The catalogues are revised from time to time, the Exoplanet Archive most
+often, so a rebuild from fresh downloads may differ from the shipped files.
+
+
+How it was checked (tests in client/tests/galaxy/)
+---------------------------------------------------
+
+Planet positions against NASA/JPL Horizons vectors (heliocentric, ecliptic of
+J2000) at six dates from 1990 to 2035. Largest error in direction, degrees:
+  Mercury 0.005, Venus 0.004, Earth 0.002, Mars 0.010, Jupiter 0.086,
+  Saturn 0.144, Uranus 0.028, Neptune 0.014. Largest error in distance 0.19%.
+The Moon against Horizons at ten dates: direction within 0.28 degrees, distance
+within 0.19%, lit fraction within 0.0014, angular size within 0.25%.
+The subsolar point against Horizons at ten dates: within 0.006 degrees in
+latitude and 0.011 degrees in longitude.
+All 25 new and full moons of 2026 from the US Naval Observatory
+(https://aa.usno.navy.mil/api/moon/phases/year?year=2026): lit fraction within
+0.01 of 0 or 1 at the listed minute.
+
+
+Not verified against a fetched source
+-------------------------------------
+
+  - the Moon's position series (checked numerically instead, as above)
+  - the Moon's pole
+  - the names N Velorum, p Carinae, q Carinae and a Carinae
+  - the star class colours and temperature boundaries
+  - the position and distance of the galactic centre
+  - the centre and area of the Kepler field

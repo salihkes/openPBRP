@@ -8,6 +8,7 @@ const PASSWORD := "correct horse battery"
 const FRAMES := 20
 const EARTH_BYTES := 9000000
 const GALAXY_BYTES := 18454938
+const LONGER_THAN_PROMPT := 0.6
 
 var _canvas: SubViewport
 var _screen: Control
@@ -114,6 +115,8 @@ func _hud_corner(bar: Control) -> void:
 	var players: Control = _screen.get_node("Corner/Windows/Players")
 	press(bar, "Players")
 	_screen.set_vr_available(true)
+	packs.download_progress.emit("galaxy", 0, GALAXY_BYTES)
+	await create_timer(LONGER_THAN_PROMPT).timeout
 	packs.download_progress.emit("galaxy", GALAXY_BYTES * 5 / 11, GALAXY_BYTES)
 	await _save("hud_players_downloads_vr")
 	press(bar, "History")

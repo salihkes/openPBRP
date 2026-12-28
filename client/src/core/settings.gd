@@ -8,6 +8,7 @@ const PATH := "user://settings.json"
 const QUALITY_LOW := 0
 const QUALITY_MEDIUM := 1
 const QUALITY_HIGH := 2
+const QUALITY := "quality"
 const VOLUME := "master_volume"
 const MASTER_BUS := 0
 const DEFAULTS := {
@@ -17,6 +18,14 @@ const DEFAULTS := {
 	"vr_snap_turn": true,
 	"vr_seated": false,
 	"show_name_tags": true,
+}
+# Settings that follow the quality tier until the player picks a value of their own: what each
+# holds at low, medium and high. Distances are in metres.
+const PRESETS := {
+	"detail_download": [30.0, 30.0, 60.0],
+	"room_download": [10.0, 10.0, 30.0],
+	"draw_limited": [true, true, false],
+	"draw_distance": [40.0, 80.0, 200.0],
 }
 
 var _values := DEFAULTS.duplicate()
@@ -46,35 +55,65 @@ func _apply_volume() -> void:
 
 
 func value(key: String) -> Variant:
-	return _overrides.get(key, _values[key])
+	if _overrides.has(key):
+		return _overrides[key]
+	return _values[key] if _values.has(key) else PRESETS[key][value(QUALITY)]
+
+
+# True when the player has set a value of their own over the quality tier's.
+func is_custom(key: String) -> bool:
+	return PRESETS.has(key) and _values.has(key)
+
+
+# Gives up the player's own values for whatever the quality tier can decide.
+func follow_quality() -> void:
+	for key: String in PRESETS:
+		if _values.erase(key):
+			changed.emit(key)
+	_save()
 
 
 # Replaces a setting until cleared, without changing what the player saved.
 func override(key: String, v: Variant) -> void:
 	assert(DEFAULTS.has(key), "unknown setting '%s'" % key)
 	_overrides[key] = v
-	changed.emit(key)
+	_announce(key)
 
 
 func clear_override(key: String) -> void:
 	if _overrides.erase(key):
-		changed.emit(key)
+		_announce(key)
 
 
 func put(key: String, v: Variant) -> void:
-	assert(DEFAULTS.has(key), "unknown setting '%s'" % key)
-	if _values[key] == v:
+	assert(DEFAULTS.has(key) or PRESETS.has(key), "unknown setting '%s'" % key)
+	if _values.get(key) == v:
 		return
 	_values[key] = v
+	_save()
+	_announce(key)
+
+
+func _save() -> void:
 	FileAccess.open(PATH, FileAccess.WRITE).store_string(JSON.stringify(_values))
+
+
+# A change of quality also changes every setting that follows it.
+func _announce(key: String) -> void:
 	changed.emit(key)
+	if key != QUALITY:
+		return
+	for follower: String in PRESETS:
+		if not is_custom(follower):
+			changed.emit(follower)
 
 
 func _adopt(saved: Dictionary) -> void:
-	for key in DEFAULTS:
+	for key: String in DEFAULTS.keys() + PRESETS.keys():
 		if not saved.has(key):
 			continue
-		var restored: Variant = _as_default_type(saved[key], DEFAULTS[key])
+		var default: Variant = DEFAULTS[key] if DEFAULTS.has(key) else PRESETS[key][0]
+		var restored: Variant = _as_default_type(saved[key], default)
 		if restored != null:
 			_values[key] = restored
 

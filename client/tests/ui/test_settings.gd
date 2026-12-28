@@ -13,7 +13,7 @@ var _before := {}
 
 
 func run() -> void:
-	fewest_checks = 22
+	fewest_checks = 29
 	_settings = root.get_node("Settings")
 	for key in KEYS:
 		_before[key] = _settings.value(key)
@@ -22,6 +22,7 @@ func run() -> void:
 	_window = _hud.get_node("Settings")
 	await _open_settings()
 	_follows_settings()
+	_follows_quality()
 	await _changes_password()
 	await _signs_out()
 	for key in KEYS:
@@ -54,6 +55,25 @@ func _follows_settings() -> void:
 	volume.grab_focus()
 	press_key(KEY_RIGHT)
 	checks.near(_settings.value("master_volume"), 0.3, "arrow keys move a slider")
+
+
+func _follows_quality() -> void:
+	_settings.follow_quality()
+	_settings.put("quality", _settings.QUALITY_LOW)
+	var slider := part(_window, "draw_distance")
+	checks.near(slider.value, 40.0, "Low decides how far details are drawn")
+	press(_window, "High")
+	checks.near(slider.value, 200.0, "and so does High")
+	checks.ok(not part(_window, "draw_limited").button_pressed, "High draws without a limit")
+	slider.value = 120.0
+	press(_window, "Medium")
+	checks.near(_settings.value("draw_distance"), 120.0, "the player's own distance is kept")
+	checks.near(_settings.value("room_download"), 10.0, "while the others follow the quality")
+	var follow: Button = part(_window, "FollowQuality")
+	checks.ok(not follow.disabled, "own distances can be given up")
+	press(_window, "FollowQuality")
+	checks.near(_settings.value("draw_distance"), 80.0, "which goes back to the quality's")
+	checks.ok(follow.disabled, "and leaves nothing to give up")
 
 
 func _fill(old: String, password: String) -> void:

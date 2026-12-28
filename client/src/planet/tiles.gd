@@ -12,7 +12,6 @@ const JsonFile := preload("res://src/core/json_file.gd")
 const PACKS := "/root/Packs"
 const LOCAL_BLOBS := "res://../server/assets/blobs"
 const IN_FLIGHT_LIMIT := 4
-const KEPT_TILES := 120
 const RETRY_MSEC := 4000
 # Rows of a pad written per task, so that even a town-sized pad never stalls a frame.
 const STAMP_ROWS := 6
@@ -58,7 +57,6 @@ class Tile:
 	var heights: PackedByteArray
 	var height_texture: ImageTexture
 	var colour_texture: ImageTexture
-	var used: int
 	var pads_seen: int
 
 
@@ -118,7 +116,6 @@ func best(face: int, level: int, x: int, y: int) -> Tile:
 		var shift := level - at
 		var tile: Tile = _tiles.get(key(face, at, x >> shift, y >> shift))
 		if tile != null:
-			tile.used = Engine.get_process_frames()
 			return tile
 	return null
 
@@ -206,21 +203,6 @@ func set_pads(pads: Array[Dictionary]) -> void:
 	for tile: Tile in _tiles.values():
 		if _pads_touch(before, tile) or _pads_touch(pads, tile):
 			_queue_rewrite(tile)
-
-
-# Call right after every patch has named its tile through best(): forgets tiles none of them
-# named, oldest first, once more than the cap are held. The base level stays.
-func trim() -> void:
-	if _tiles.size() <= KEPT_TILES:
-		return
-	var frame := Engine.get_process_frames()
-	var idle: Array = []
-	for tile: Tile in _tiles.values():
-		if tile.level > 0 and tile.used != frame:
-			idle.append(tile)
-	idle.sort_custom(func(a: Tile, b: Tile) -> bool: return a.used < b.used)
-	for tile: Tile in idle.slice(0, _tiles.size() - KEPT_TILES):
-		_tiles.erase(tile.key)
 
 
 func _adopt_layout(listing: Dictionary) -> bool:
@@ -360,7 +342,6 @@ func _decoded(tile_key: int, height_bytes: PackedByteArray, colour_bytes: Packed
 	tile.heights = tile.source
 	tile.height_texture = ImageTexture.create_from_image(heights)
 	tile.colour_texture = ImageTexture.create_from_image(colours)
-	tile.used = Engine.get_process_frames()
 	return tile
 
 

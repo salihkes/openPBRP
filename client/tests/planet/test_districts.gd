@@ -30,7 +30,7 @@ class StillPlanet:
 
 
 func run() -> void:
-	at_least = 22
+	at_least = 34
 	_write_district()
 	root.get_node("Packs").free()
 	_packs = SlowPacks.new()
@@ -41,6 +41,9 @@ func run() -> void:
 	_start()
 	await _check_approach()
 	await _check_retreat()
+	await _check_draw_distance()
+	await _check_room_reach()
+	await _check_half()
 	check.ok(_packs.most_at_once <= Districts.IN_FLIGHT_LIMIT,
 			"never more than %d fetches at once (saw %d)" % [Districts.IN_FLIGHT_LIMIT,
 			_packs.most_at_once])
@@ -69,17 +72,54 @@ func _check_approach() -> void:
 	check.ok(not _is_held("a_room00"), "a room waits until the viewer is at the door")
 	await _stand(5.0)
 	check.ok(_is_shown("a_room00"), "the room shows from the door")
+	check.ok(not _piece("a_room00").get_meta(&"weather", true), "and is marked as indoors")
+	check.same(_districts.placed().size(), _districts.shown(), "every piece here is listed")
 
 
 func _check_retreat() -> void:
-	await _stand(45.0)
-	check.ok(_is_shown("a_near00"), "a piece is kept a little beyond where it was fetched")
-	await _stand(60.0)
-	check.ok(not _is_held("a_near00") and not _is_held("a_room00"),
-			"the full outside and the room are dropped farther out")
-	check.ok(_is_shown("a_mid"), "and the simplified outside shows again")
+	var held := _districts.shown()
+	_packs.needed = []
 	await _stand(1000.0)
-	check.same(_districts.shown(), 0, "everything is dropped beyond every reach")
+	check.same(_districts.shown(), held, "nothing fetched is dropped, however far the viewer goes")
+	check.ok(_is_shown("a_near00") and _is_shown("a_room00"), "and it all stays in sight")
+	await _stand(5.0)
+	check.same(_packs.needed, [], "and coming back fetches nothing again")
+
+
+# Beyond the draw distance the simplified outside takes over, and nothing is fetched to return.
+func _check_draw_distance() -> void:
+	_districts.draw_distance = 20.0
+	_packs.needed = []
+	await _stand(25.0)
+	check.ok(_is_held("a_near00") and not _is_shown("a_near00"), "details too far off are hidden")
+	check.ok(not _is_shown("a_room00") and _is_shown("a_mid"), "the simplified outside shows")
+	await _stand(15.0)
+	check.ok(_is_shown("a_near00") and not _is_shown("a_mid"), "details show again closer in")
+	check.same(_packs.needed, [], "without fetching anything")
+
+
+# A room is fetched from as far as it is told to be, and at once on entering its building.
+func _check_room_reach() -> void:
+	_start()
+	await _stand(30.0)
+	check.ok(not _is_held("a_room00"), "a room waits beyond its reach")
+	_districts.set_reach("rooms", 60.0)
+	await _stand(30.0)
+	check.ok(_is_held("a_room00"), "and arrives once its reach is longer")
+	_start()
+	_districts.set_reach("rooms", 1.0)
+	await _stand(-1.0)
+	check.ok(_is_held("a_room00"), "entering a building fetches rooms still out of reach")
+
+
+# One full piece of two is here: it shows, with the simplified outside standing in for the other.
+func _check_half() -> void:
+	_packs.refused = ["town_near_b"]
+	_start()
+	await _stand(5.0)
+	check.ok(_is_shown("a_near00") and not _is_held("a_near01"), "a full piece shows on arrival")
+	check.ok(_is_shown("a_mid"), "and the simplified outside stays until the rest is here")
+	_packs.refused = []
 
 
 func _check_refusal() -> void:
@@ -95,6 +135,7 @@ func _check_refusal() -> void:
 
 func _check_footing() -> void:
 	_packs.wait_frames = Vector2i(400, 400)
+	_packs.needed = []
 	_start()
 	_planet.eye = CENTRE + Vector3(0.0, 0.0, RADIUS + 1.0)
 	await create_timer(Districts.REASSESS * 2.0).timeout
@@ -102,6 +143,7 @@ func _check_footing() -> void:
 			"the ground is not ready while solid shapes underfoot are on their way")
 	await _settle()
 	check.ok(_planet.checks.back().call(_planet.eye), "and is ready once they are in place")
+	check.same(_packs.needed[0], "town_base", "solid shapes underfoot are fetched first")
 
 
 # The reach is measured from the district's box, not from a ball round it.
@@ -109,14 +151,14 @@ func _check_box() -> void:
 	_packs.wait_frames = Vector2i(2, 8)
 	_start()
 	var corner := Vector3(RADIUS, 0.0, RADIUS)
+	_planet.eye = CENTRE + corner + corner.normalized() * (REACH["near"] + 2.0)
+	await create_timer(Districts.REASSESS * 2.0).timeout
+	await _settle()
+	check.ok(not _is_held("a_near00"), "a viewer off a corner of the box is as far as off a side")
 	_planet.eye = CENTRE + corner + corner.normalized() * (REACH["near"] - 2.0)
 	await create_timer(Districts.REASSESS * 2.0).timeout
 	await _settle()
-	check.ok(_is_shown("a_near00"), "a viewer off a corner of the box is as near as off a side")
-	_planet.eye = CENTRE + corner + corner.normalized() * (REACH["near"] * Districts.KEEP + 2.0)
-	await create_timer(Districts.REASSESS * 2.0).timeout
-	await _settle()
-	check.ok(not _is_held("a_near00"), "and as far")
+	check.ok(_is_shown("a_near00"), "and as near")
 
 
 # Replaces the streamer with a new one that has fetched nothing yet.
@@ -164,6 +206,7 @@ func _write_district() -> void:
 	var centre := [CENTRE.x, CENTRE.y, CENTRE.z]
 	var base := {"pack": "town_base", "needs": ["town_surfaces"]}
 	var near := {"pack": "town_near", "needs": []}
+	var near_b := {"pack": "town_near_b", "needs": []}
 	var room := {"pack": "town_rooms", "needs": [], "centre": centre, "axes": upright}
 	room["half"] = [ROOM_RADIUS, ROOM_RADIUS, ROOM_RADIUS]
 	var district := {
@@ -171,7 +214,7 @@ func _write_district() -> void:
 		"outline": "districts/a_outline.scn",
 		"mid": base.merged({"file": "a_mid.scn"}),
 		"solid": {"pack": "town_base", "needs": [], "file": "a_solid.scn"},
-		"near": [near.merged({"file": "a_near00.scn"}), near.merged({"file": "a_near01.scn"})],
+		"near": [near.merged({"file": "a_near00.scn"}), near_b.merged({"file": "a_near01.scn"})],
 		"rooms": [room.merged({"file": "a_room00.scn"})],
 	}
 	_write_piece(MAP + "/districts", "a_outline")

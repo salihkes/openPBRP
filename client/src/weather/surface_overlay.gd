@@ -4,7 +4,10 @@ extends Node3D
 const Quality := preload("res://src/sky/quality.gd")
 const FULL := preload("res://src/weather/surface_overlay.gdshader")
 const LITE := preload("res://src/weather/surface_overlay_lite.gdshader")
+const RoofMap := preload("res://src/weather/roof_map.gd")
+const TownOverlay := preload("res://src/weather/town_overlay.gd")
 const PLACEMENTS := "Placements"
+const DISTRICTS := "Districts"
 # A placed scene or any node in it with this metadata set to false gets no weather.
 const META_EXPOSED := &"weather"
 # How far from the viewer surfaces are dressed, in metres, for each quality tier.
@@ -21,6 +24,8 @@ const WORLD_LAYER := 1
 
 var _material := ShaderMaterial.new()
 var _placements: Node
+var _roofs := RoofMap.new()
+var _town := TownOverlay.new(_material)
 var _surfaces: Array[GeometryInstance3D] = []
 var _dressed := {}
 var _indoors := {}
@@ -29,8 +34,19 @@ var _cursor := 0
 var _is_showing := false
 
 
-# The planet node; the things placed on it are the children of its Placements node.
+func _ready() -> void:
+	_roofs.setup(_material)
+	add_child(_roofs)
+
+
+# The planet node; the things placed on it are the children of its Placements node, and the
+# pieces its Districts node streams in.
 func set_ground(planet: Node3D) -> void:
+	var districts := planet.get_node_or_null(DISTRICTS)
+	if districts != null:
+		districts.piece_placed.connect(_add_piece)
+		for piece: Node3D in districts.placed():
+			_add_piece(piece)
 	_placements = planet.get_node_or_null(PLACEMENTS)
 	if _placements == null:
 		return
@@ -42,8 +58,6 @@ func set_ground(planet: Node3D) -> void:
 
 # wx is the weather where the viewer stands, with wetness and snow_cover.
 func update(eye: Vector3, clock: float, wx: Dictionary, tier: int) -> void:
-	if _placements == null:
-		return
 	_material.shader = LITE if tier == Quality.LOW else FULL
 	var was_showing := _is_showing
 	# Dry clear weather dresses nothing, so it costs nothing.
@@ -51,18 +65,39 @@ func update(eye: Vector3, clock: float, wx: Dictionary, tier: int) -> void:
 	if not _is_showing:
 		if was_showing:
 			_undress_all()
+			_town.undress_all()
 		return
 	_material.set_shader_parameter("snow_cover", wx.snow_cover)
 	_material.set_shader_parameter("wetness", wx.wetness)
 	_material.set_shader_parameter("rain", wx.rain)
 	_material.set_shader_parameter("ring_time", fposmod(clock, RING_TIME_WRAP))
+	_match_fog()
+	_roofs.update(eye)
+	_town.update(eye, REACH[tier])
+	if _placements == null:
+		return
 	if _is_stale and _is_settled():
 		_collect()
 	_dress_some(eye, REACH[tier])
 
 
+func _match_fog() -> void:
+	var air := get_world_3d().environment
+	var is_foggy := air != null and air.fog_enabled
+	_material.set_shader_parameter("haze", air.fog_density if is_foggy else 0.0)
+	if is_foggy:
+		var color := air.fog_light_color.srgb_to_linear() * air.fog_light_energy
+		_material.set_shader_parameter("haze_color", Vector3(color.r, color.g, color.b))
+
+
+func _add_piece(piece: Node3D) -> void:
+	_town.add(piece)
+	_roofs.mark_stale()
+
+
 func _mark_stale() -> void:
 	_is_stale = true
+	_roofs.mark_stale()
 
 
 func _is_settled() -> bool:

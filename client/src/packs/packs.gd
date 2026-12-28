@@ -9,6 +9,7 @@ const JsonFile := preload("res://src/core/json_file.gd")
 const MANIFEST := "/assets/manifest.json"
 const SIGNATURE := "/assets/manifest.sig"
 const BLOBS := "/assets/blobs/"
+const FRESH := "?fresh"
 const PUBLIC_KEY := "res://data/manifest.pub"
 const LOCAL_CONTENT := "res://content"
 const LOCAL_CATALOG := "res://content/catalog.json"
@@ -84,12 +85,20 @@ func blob(sha: String, extension: String) -> PackedByteArray:
 	var name := "%s.%s" % [sha, extension]
 	if is_local() and FileAccess.file_exists(LOCAL_BLOBS + name):
 		return FileAccess.get_file_as_bytes(LOCAL_BLOBS + name)
-	return await verified(BLOBS + name, sha)
+	return await _fetched(name, sha)
 
 
 func verified(path: String, sha: String, progress := Callable()) -> PackedByteArray:
 	var bytes := await Net.download(path, progress)
 	return bytes if _sha256(bytes) == sha else PackedByteArray()
+
+
+# A copy that does not match is asked for once more, past anything kept on this device.
+func _fetched(name: String, sha: String, progress := Callable()) -> PackedByteArray:
+	var bytes := await verified(BLOBS + name, sha, progress)
+	if bytes.is_empty():
+		bytes = await verified(BLOBS + name + FRESH, sha, progress)
+	return bytes
 
 
 func _mount(id: String) -> bool:
@@ -127,7 +136,7 @@ func _stored(id: String, entry: Dictionary) -> String:
 		return path
 	var report := func(received: int, _total: int):
 		download_progress.emit(id, received, int(entry["size"]))
-	var bytes := await verified("%s%s.pck" % [BLOBS, entry["sha256"]], entry["sha256"], report)
+	var bytes := await _fetched("%s.pck" % entry["sha256"], entry["sha256"], report)
 	download_finished.emit(id)
 	if bytes.is_empty():
 		return ""

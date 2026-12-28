@@ -9,7 +9,8 @@ const Rig := preload("res://tests/sky/rig.gd")
 const Checks := preload("res://tests/support/checks.gd")
 const CLOCK := 1798243200.0
 const MINUTE := 60.0
-const EXPECTED_CHECKS := 20
+const RoofMap := preload("res://src/weather/roof_map.gd")
+const EXPECTED_CHECKS := 28
 const STORM_WAIT_FRAMES := 3000
 const STORM_CLOCK_STEP := 0.05
 const CATCH_UP_FRAMES := 40
@@ -20,14 +21,49 @@ const UNDER_SHED := Vector2(0.0, 0.0)
 var _check := Checks.new()
 var _planet := Planet.new()
 var _town := Town.new()
+var _districts := StandInDistricts.new()
 var _weather := Weather.new()
 var _viewer := Node3D.new()
 var _clock := CLOCK
 
 
+# Streams pieces as the planet's Districts node does.
+class StandInDistricts:
+	extends Node3D
+
+	signal piece_placed(piece: Node3D)
+
+	func placed() -> Array[Node3D]:
+		var pieces: Array[Node3D] = []
+		pieces.assign(get_children())
+		return pieces
+
+	# A mesh of one opaque and one glass surface, as the baker makes them.
+	func place(at: Vector3, is_room: bool) -> MeshInstance3D:
+		var mesh := ArrayMesh.new()
+		var opaque := BaseMaterial3D.TRANSPARENCY_DISABLED
+		for transparency in [opaque, BaseMaterial3D.TRANSPARENCY_ALPHA]:
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, BoxMesh.new().get_mesh_arrays())
+			var material := StandardMaterial3D.new()
+			material.transparency = transparency
+			mesh.surface_set_material(mesh.get_surface_count() - 1, material)
+		var piece := Node3D.new()
+		var shown := MeshInstance3D.new()
+		shown.mesh = mesh
+		piece.add_child(shown)
+		if is_room:
+			piece.set_meta(&"weather", false)
+		add_child(piece)
+		piece.global_position = at
+		piece_placed.emit(piece)
+		return shown
+
+
 func _initialize() -> void:
 	_planet.focus = Vector3(0.42, 0.62, 0.66).normalized()
 	_town.build(_planet, _planet.focus)
+	_districts.name = "Districts"
+	_planet.add_child(_districts)
 	root.add_child(_planet)
 	root.add_child(_weather)
 	root.add_child(_viewer)
@@ -43,7 +79,9 @@ func _run() -> void:
 	_weather.use_field(_snow_then_sun_then_rain())
 	_stand(OPEN_GROUND)
 	await _test_overlay()
+	await _test_streamed_pieces()
 	await _test_shelter()
+	await _test_roof_map()
 	await _test_lightning()
 	_check.finish(self, "surfaces", EXPECTED_CHECKS)
 
@@ -114,6 +152,35 @@ func _test_late_arrivals() -> void:
 	await _at(CLOCK + 5.5 * MINUTE)
 	_check.ok(late.material_overlay != null, "a thing placed later is dressed too")
 	_check.ok(kept.material_overlay == null, "a thing marked as out of the weather is left alone")
+
+
+func _test_streamed_pieces() -> void:
+	var here := _viewer.global_position
+	var outside := _districts.place(here + here.normalized() * 30.0, false)
+	var room := _districts.place(here + here.normalized() * 34.0, true)
+	var far := _districts.place(-here, false)
+	await _at(CLOCK + 5.0 * MINUTE)
+	var worn := outside.get_surface_override_material(0)
+	_check.ok(worn != null and worn.next_pass != null, "a streamed piece wears the overlay")
+	_check.ok(outside.get_surface_override_material(1) == null, "but not on its glass")
+	_check.ok(room.get_surface_override_material(0) == null, "a streamed room stays bare")
+	_check.ok(far.get_surface_override_material(0) == null, "and so does a piece out of reach")
+	await _at(CLOCK + 29.0 * MINUTE)
+	_check.ok(outside.get_surface_override_material(0) == null, "it comes off once all is dry")
+
+
+func _test_roof_map() -> void:
+	var roofs: RoofMap = _weather.find_children("*", "", true, false).filter(
+		func(node: Node) -> bool: return node is RoofMap)[0]
+	_clock = CLOCK + 5.0 * MINUTE
+	_stand(UNDER_SHED)
+	roofs.mark_stale()
+	await _frames(SHELTER_WAIT_FRAMES, roofs.is_drawn)
+	_check.ok(roofs.is_drawn(), "the map of roofs is drawn within a few seconds")
+	_check.ok(roofs.roof_height() > 0.8, "the shed's roof is on it (%.1f m)" % roofs.roof_height())
+	_stand(OPEN_GROUND)
+	await _frames(SHELTER_WAIT_FRAMES, func() -> bool: return roofs.roof_height() < 0.8)
+	_check.ok(roofs.roof_height() < 0.8, "and walking out from under it draws the map again")
 
 
 func _placed_later() -> MeshInstance3D:

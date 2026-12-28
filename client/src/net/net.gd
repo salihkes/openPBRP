@@ -8,6 +8,7 @@ const SOCKET_BUFFER := 1 << 20
 const SERVER_ARGUMENT := "--server="
 const UNREACHABLE := {"code": 0, "data": {}, "retry_after": 0}
 const RETRY_HEADER := "retry-after:"
+const DOWNLOAD_CHUNK := 4 << 20
 
 var _origin := ""
 var _cookies := {}
@@ -85,10 +86,12 @@ func download(path: String, progress := Callable()) -> PackedByteArray:
 	return outcome[0][2] if ok else PackedByteArray()
 
 
-# Browsers and proxies already unpack compressed replies; unpacking them again would fail.
+# Browsers and proxies already unpack compressed replies; unpacking them again would fail. A
+# request takes one chunk a frame, so the chunk is large enough not to hold a ready file back.
 func _new_request() -> HTTPRequest:
 	var http := HTTPRequest.new()
 	http.accept_gzip = false
+	http.download_chunk_size = DOWNLOAD_CHUNK
 	add_child(http)
 	return http
 

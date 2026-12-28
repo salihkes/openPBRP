@@ -5,6 +5,7 @@ const UiTheme := preload("res://src/ui/ui_theme.gd")
 const WIDTH := 350.0
 const BAR_HEIGHT := 20.0
 const MEGABYTE := 1048576.0
+const PROMPT_MSEC := 500
 
 var _detail: Label
 var _bar: ProgressBar
@@ -49,8 +50,12 @@ func _dismiss() -> void:
 	hide()
 
 
+# A file already on this device arrives promptly and is not announced as a download.
 func _on_progress(label: String, received: int, total: int) -> void:
-	_active[label] = true
+	if not _active.has(label):
+		_active[label] = Time.get_ticks_msec()
+	if Time.get_ticks_msec() - _active[label] < PROMPT_MSEC:
+		return
 	var share := clampf(received / float(maxi(total, 1)), 0.0, 1.0)
 	_bar.value = _bar.max_value * share
 	_detail.text = "%s\n%d%% · %.1f / %.1f MB" % [label.capitalize(), roundi(share * 100.0),

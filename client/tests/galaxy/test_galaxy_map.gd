@@ -100,6 +100,9 @@ func _test_globe() -> void:
 	_check.same(overlay.players.size(), 6, "players on the globe")
 	var listed := Players.listed(root.get_node("Game"), Vector3.ZERO)
 	_check.same(listed.filter(func(p: Dictionary) -> bool: return p["you"]).size(), 1, "one is you")
+	var walked: Array = Players.listed(root.get_node("Game"), Vector3.LEFT)
+	var you: Dictionary = walked.filter(func(p: Dictionary) -> bool: return p["you"])[0]
+	_check.same(you["direction"], Vector3.LEFT, "you are marked where you stand")
 	var alone := Players.listed(null, Vector3.BACK)
 	_check.ok(alone.size() == 1 and alone[0]["you"], "outside a session only this player is marked")
 	await _save("1_globe.png")

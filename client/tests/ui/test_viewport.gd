@@ -10,6 +10,7 @@ const TOUCH := 44.0
 const SLACK := 0.01
 const CARD_EDGE := Vector2(8, 8)
 const SOURCE := "https://example.org/source"
+const LONGER_THAN_PROMPT := 0.6
 
 var _hud: Control
 var _bar: Control
@@ -111,6 +112,8 @@ func _fits_every_window(size: Vector2i) -> void:
 func _keeps_the_corner_clear(size: Vector2i) -> void:
 	await _start(size)
 	_hud.set_vr_available(true)
+	packs.download_progress.emit("galaxy", 0, 10)
+	await create_timer(LONGER_THAN_PROMPT).timeout
 	packs.download_progress.emit("galaxy", 5, 10)
 	press(_bar, "Players")
 	await settle(4)

@@ -4,6 +4,7 @@ extends "res://tests/ui/ui_test.gd"
 const JsonFile := preload("res://src/core/json_file.gd")
 const PASSWORD := "correct horse battery"
 const SOURCE := "https://example.org/source"
+const LONGER_THAN_PROMPT := 0.6
 const LOST := "The connection has been lost.\nThank you for playing %s.\nSee you soon!"
 
 
@@ -84,8 +85,10 @@ func _hud() -> void:
 	checks.ok(not part(hud, "EnterVR").visible, "no VR button without VR")
 	hud.set_vr_available(true)
 	checks.ok(part(hud, "EnterVR").visible, "the VR button shows when VR is there")
+	packs.download_progress.emit("galaxy", 0, 10)
+	await create_timer(LONGER_THAN_PROMPT).timeout
 	packs.download_progress.emit("galaxy", 5, 10)
-	checks.ok(part(hud, "Downloads").visible, "a download shows its card")
+	checks.ok(part(hud, "Downloads").visible, "a download that takes time shows its card")
 	packs.download_finished.emit("galaxy")
 	checks.ok(not part(hud, "Downloads").visible, "the card leaves when done")
 	_offers_the_source(hud.get_node("Help"))

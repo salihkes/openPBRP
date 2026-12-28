@@ -10,11 +10,11 @@ const EYE_HEIGHT := 1.6
 const RUN_SPEED := 8.0
 const FRAME := 1.0 / 60.0
 const RUN_FRAMES := 1800
+const FILES_PER_TILE := 2
 const MOST_FIRST_BYTES := 400000
 const RUN_REPORT := "streaming: ran %.0f m in %d frames, %d more bytes, " \
 	+ "%d frames without the finest ground underfoot, %d patches; %s"
-const TRAVEL_REPORT := "streaming: ten far jumps, tiles held at most %d in passing " \
-	+ "and %d once settled, cap %d; %s"
+const TRAVEL_REPORT := "streaming: ten far jumps there and back, %d tiles held; %s"
 const FAR_PLACES := [[35.7, 139.7], [-33.9, 18.4], [40.7, -74.0], [-34.6, -58.4], [64.1, -21.9],
 		[1.3, 103.8],
 	[55.75, 37.6], [19.4, -99.1], [-37.8, 144.9], [30.0, 31.2]]
@@ -83,22 +83,25 @@ func _measure_walk() -> void:
 	check.same(blurry, 0, "frames the player stood ahead of the finest ground")
 
 
-# Jumps between far cities; the store must forget old tiles instead of growing.
+# Jumps between far cities, then back to each; ground once fetched is never fetched again.
 func _measure_travel() -> void:
 	_probe.summary()
-	var most_held := 0
-	var most_settled := 0
 	for place: Array in FAR_PLACES:
-		var dir := Frame.direction(place[0], place[1])
-		for i in 240:
-			_planet.set_viewer(dir * (_planet.surface_radius(dir) + 30.0 + i))
-			await _frame()
-			most_held = maxi(most_held, _tiles.held())
-		most_settled = maxi(most_settled, _tiles.held())
-	print(TRAVEL_REPORT % [most_held, most_settled, Tiles.KEPT_TILES, _probe.summary()])
-	check.ok(most_settled <= Tiles.KEPT_TILES + Tiles.IN_FLIGHT_LIMIT,
-			"the tile store returns to its cap (%d)" % most_settled)
+		await _visit(place)
+	for place: Array in FAR_PLACES:
+		await _visit(place)
+	while not _tiles.is_idle():
+		await _frame()
+	print(TRAVEL_REPORT % [_tiles.held(), _probe.summary()])
+	check.same(_packs.blobs_served, _tiles.held() * FILES_PER_TILE, "each tile is fetched once")
 	check.ok(_tiles.is_base_loaded(), "the base level is never forgotten")
+
+
+func _visit(place: Array) -> void:
+	var dir := Frame.direction(place[0], place[1])
+	for i in 240:
+		_planet.set_viewer(dir * (_planet.surface_radius(dir) + 30.0 + i))
+		await _frame()
 
 
 func _frame() -> void:

@@ -39,11 +39,23 @@
     progress.removeAttribute('max');
   }
 
+  // Lets the content store answer for files already on this device and drop the replaced ones.
+  function keepContent() {
+    if (!('serviceWorker' in navigator)) {
+      return;
+    }
+    navigator.serviceWorker.register('content_store.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then((registration) => registration.active.postMessage('tidy'))
+      .catch((reason) => console.warn('Content will not be kept on this device:', reason));
+  }
+
   const missing = Engine.getMissingFeatures({ threads });
   if (missing.length !== 0) {
     fail('This browser cannot run the game. Missing: ' + missing.join(', '));
     return;
   }
   show('progress');
+  keepContent();
   new Engine(config).startGame({ onProgress: report }).then(finish, fail);
 }());

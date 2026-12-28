@@ -72,7 +72,7 @@ func _load_world() -> void:
 	if not await Packs.need(ids):
 		loading.fail(CONTENT_FAILED)
 		return
-	var refusal := await _enter_world()
+	var refusal := await _enter_world(loading, ids)
 	if refusal != "":
 		loading.fail(refusal)
 		return
@@ -98,8 +98,10 @@ func _reload_page() -> void:
 
 
 # Returns "" once the player is in the world, otherwise why they are not.
-func _enter_world() -> String:
+func _enter_world(loading: Loading, ids: Array) -> String:
 	_world = World.new()
+	_world.map_needed.connect(func(map: String): loading.track(ids + [map]))
+	_world.ground_awaited.connect(loading.await_ground)
 	_world.signed_out.connect(_on_signed_out)
 	add_child(_world)
 	if await _world.start():

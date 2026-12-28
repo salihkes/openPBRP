@@ -18,6 +18,14 @@ const TICKS := [
 	["vr_snap_turn", "VR: turn in steps"],
 	["vr_seated", "VR: play sitting down"],
 ]
+# Setting -> its caption and the lowest, highest and step of its slider, in metres.
+const DISTANCES := {
+	"detail_download": ["Download building details within", Vector3(20.0, 150.0, 5.0)],
+	"room_download": ["Download interiors within", Vector3(5.0, 100.0, 5.0)],
+	"draw_distance": ["Draw details up to", Vector3(20.0, 300.0, 10.0)],
+}
+const FOLLOWING := "%s %d m"
+const CUSTOM := "%s %d m (your choice)"
 const WRONG_PASSWORD := "Your current password is not right."
 
 # True from the moment the player asks to sign out, so the socket closing is no surprise.
@@ -25,6 +33,8 @@ var leaving := false
 
 var _columns: BoxContainer
 var _controls := {}
+var _captions := {}
+var _follow: Button
 var _fields := {}
 var _status: Label
 var _who: Label
@@ -88,7 +98,26 @@ func _game_column() -> Control:
 	column.add_child(_slider("mouse_sensitivity", SENSITIVITY_RANGE))
 	for tick in TICKS:
 		column.add_child(_tick(tick[0], tick[1]))
+	_add_distances(column)
 	return column
+
+
+# The finer choices the graphics tier makes until the player makes them.
+func _add_distances(column: Control) -> void:
+	column.add_child(UiTheme.heading("DISTANCES", 19))
+	_add_distance(column, "detail_download")
+	_add_distance(column, "room_download")
+	column.add_child(_tick("draw_limited", "Limit how far details are drawn"))
+	_add_distance(column, "draw_distance")
+	_follow = UiTheme.button("Match the graphics setting", Settings.follow_quality)
+	_follow.name = "FollowQuality"
+	column.add_child(_follow)
+
+
+func _add_distance(column: Control, key: String) -> void:
+	_captions[key] = UiTheme.label("", UiTheme.CAPTION_SIZE)
+	column.add_child(_captions[key])
+	column.add_child(_slider(key, DISTANCES[key][1]))
 
 
 func _quality_row() -> Control:
@@ -136,6 +165,10 @@ func _show_setting(key: String) -> void:
 		control.queue_redraw()
 	elif control != null:
 		control.get_child(clampi(chosen, 0, QUALITIES.size() - 1)).set_pressed_no_signal(true)
+	if _captions.has(key):
+		var form := CUSTOM if Settings.is_custom(key) else FOLLOWING
+		_captions[key].text = form % [DISTANCES[key][0], chosen]
+	_follow.disabled = not Settings.PRESETS.keys().any(Settings.is_custom)
 
 
 func _account_column() -> Control:

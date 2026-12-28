@@ -116,7 +116,6 @@ func _recut(viewer: Vector3) -> void:
 			_retire(patch_key)
 	_missing = _wanted.keys()
 	_missing.sort_custom(func(a: int, b: int) -> bool: return _wanted[a] < _wanted[b])
-	tiles.trim()
 
 
 func patch_count() -> int:

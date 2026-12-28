@@ -1,24 +1,36 @@
-# Streams a map's buildings: fetches each district's pieces as the viewer nears, drops them after.
+# Streams a map's buildings: fetches each district's pieces as the viewer nears, then keeps them.
 @tool
 extends Node3D
 
+# Emitted with each piece as it takes its place in the scene.
+signal piece_placed(piece: Node3D)
+
 const JsonFile := preload("res://src/core/json_file.gd")
 const Budget := preload("res://src/core/frame_budget.gd")
+# Marks a piece that is wholly indoors, for the weather to leave alone.
+const META_EXPOSED := &"weather"
 const INDEX := "districts.json"
 const PACKS := "/root/Packs"
 const REASSESS := 0.2
-# A piece is dropped this many times farther out than it is fetched, so a border does not flicker.
-const KEEP := 1.15
 const IN_FLIGHT_LIMIT := 2
 # Solid shapes this near the viewer must be in place before the ground counts as ready.
 const FOOTING := 10.0
-const KINDS := ["outline", "mid", "solid", "near", "rooms"]
+# A building's whole inside is fetched once the viewer is this near its box.
+const DOORSTEP := 1.0
+# Details are hidden this many times farther out than they are shown, so a border does not flicker.
+const HYSTERESIS := 1.1
+const SOLID := "solid"
+const ROOMS := "rooms"
 
+# Farther than this a building shows its simplified outside. Nothing is given up, only hidden.
+var draw_distance := INF
 # Folder of the index; empty means the folder of the planet's scene.
 var index_folder := ""
 # Folder that holds one folder per pack.
 var content_folder := "res://content"
 
+# Kind of piece -> metres from which it is fetched.
+var _reach := {}
 var _planet: Node3D
 var _districts: Array[District] = []
 var _pieces: Array[Piece] = []
@@ -34,15 +46,18 @@ class Piece:
 	# The box that holds the piece: its three axes and half its length along each.
 	var axes := Basis.IDENTITY
 	var half := Vector3.ZERO
-	var reach := 0.0
+	var kind := ""
 	var gap := INF
 	var node: Node3D
 	var is_fetching := false
 	var is_mounted := false
 	var has_failed := false
+	var is_entered := false
+	var is_underfoot := false
 
 
 class District:
+	var is_close := true
 	var outline: Piece
 	var mid: Piece
 	var solid: Piece
@@ -58,8 +73,9 @@ func _ready() -> void:
 	if folder == "":
 		folder = _planet.scene_file_path.get_base_dir()
 	var index := JsonFile.read(folder.path_join(INDEX))
+	_reach = index.get("reach", {}).duplicate()
 	for entry: Dictionary in index.get("districts", []):
-		_districts.append(_district(entry, index["reach"], folder))
+		_districts.append(_district(entry, folder))
 	if _planet.has_method("wait_for_solid"):
 		_planet.wait_for_solid(is_solid_near)
 
@@ -86,12 +102,23 @@ func is_solid_near(point: Vector3) -> bool:
 	return true
 
 
+# Changes how near the viewer must be for a kind of piece to be fetched: near or rooms.
+func set_reach(kind: String, metres: float) -> void:
+	_reach[kind] = metres
+
+
+# Every piece in the scene now.
+func placed() -> Array[Node3D]:
+	var nodes: Array[Node3D] = []
+	for piece in _pieces:
+		if piece.node != null:
+			nodes.append(piece.node)
+	return nodes
+
+
 # How many pieces are in the scene now.
 func shown() -> int:
-	var count := 0
-	for piece in _pieces:
-		count += 1 if piece.node != null else 0
-	return count
+	return placed().size()
 
 
 # True when nothing wanted is still on its way.
@@ -99,30 +126,30 @@ func is_settled() -> bool:
 	return _queue.is_empty() and _in_flight == 0
 
 
-func _district(entry: Dictionary, reach: Dictionary, folder: String) -> District:
+func _district(entry: Dictionary, folder: String) -> District:
 	var district := District.new()
 	if entry.has("outline"):
-		district.outline = _piece({}, entry, reach["outline"])
+		district.outline = _piece({}, entry, "outline")
 		district.outline.path = folder.path_join(entry["outline"])
 	if entry.has("mid"):
-		district.mid = _piece(entry["mid"], entry, reach["mid"])
+		district.mid = _piece(entry["mid"], entry, "mid")
 	if entry.has("solid"):
-		district.solid = _piece(entry["solid"], entry, reach["solid"])
+		district.solid = _piece(entry["solid"], entry, SOLID)
 	for part: Dictionary in entry["near"]:
-		district.near.append(_piece(part, entry, reach["near"]))
+		district.near.append(_piece(part, entry, "near"))
 	for part: Dictionary in entry["rooms"]:
-		district.rooms.append(_piece(part, part, reach["rooms"]))
+		district.rooms.append(_piece(part, part, ROOMS))
 	return district
 
 
 # The piece an entry names, fetched within reach of the box that bounds describes.
-func _piece(entry: Dictionary, bounds: Dictionary, reach: float) -> Piece:
+func _piece(entry: Dictionary, bounds: Dictionary, kind: String) -> Piece:
 	var piece := Piece.new()
 	var axes: Array = bounds["axes"]
 	piece.centre = _point(bounds["centre"])
 	piece.axes = Basis(_point(axes.slice(0, 3)), _point(axes.slice(3, 6)), _point(axes.slice(6, 9)))
 	piece.half = _point(bounds["half"])
-	piece.reach = reach
+	piece.kind = kind
 	if not entry.is_empty():
 		piece.path = content_folder.path_join(entry["pack"]).path_join(entry["file"])
 		piece.packs = entry["needs"] + [entry["pack"]]
@@ -140,30 +167,51 @@ func _gap(piece: Piece, point: Vector3) -> float:
 	return (along - piece.half).max(Vector3.ZERO).length()
 
 
-# Drops what is now too far and lines up what is now near enough, nearest first.
+# Lines up what is now near enough and not yet here, most urgent first.
 func _reassess(viewer: Vector3) -> void:
 	_queue.clear()
 	for piece in _pieces:
 		piece.gap = _gap(piece, viewer)
-		if not _is_wanted(piece):
-			_drop(piece)
-		elif piece.node == null and not piece.has_failed:
-			_queue.append(piece)
-	_queue.sort_custom(func(a: Piece, b: Piece) -> bool: return a.gap < b.gap)
 	for district in _districts:
-		_show(district)
+		_approach(district)
+	for piece in _pieces:
+		piece.is_underfoot = piece.kind == SOLID and piece.gap < FOOTING
+		if piece.node != null:
+			continue
+		if not _is_in_reach(piece):
+			piece.has_failed = false
+		if _is_wanted(piece):
+			_queue.append(piece)
+	_queue.sort_custom(_is_more_urgent)
 
 
+# Solid shapes underfoot come first, as the player cannot enter without them; then the nearest.
+func _is_more_urgent(a: Piece, b: Piece) -> bool:
+	if a.is_underfoot != b.is_underfoot:
+		return a.is_underfoot
+	return a.gap < b.gap
+
+
+# What has been fetched is wanted however far the viewer has gone since.
 func _is_wanted(piece: Piece) -> bool:
-	var is_held := piece.node != null or piece.is_fetching
-	return piece.gap < piece.reach * (KEEP if is_held else 1.0)
+	return piece.is_mounted or (_is_in_reach(piece) and not piece.has_failed)
 
 
-func _drop(piece: Piece) -> void:
-	piece.has_failed = false
-	if piece.node != null:
-		piece.node.queue_free()
-		piece.node = null
+func _is_in_reach(piece: Piece) -> bool:
+	return piece.is_entered or piece.gap < _reach[piece.kind]
+
+
+# Notes whether the viewer has entered a building, and whether its details are to be drawn.
+func _approach(district: District) -> void:
+	var outside: Piece = district.near[0] if not district.near.is_empty() else district.mid
+	if outside == null:
+		return
+	for room in district.rooms:
+		room.is_entered = outside.gap < DOORSTEP
+	var is_close := outside.gap < draw_distance * (HYSTERESIS if district.is_close else 1.0)
+	if is_close != district.is_close:
+		district.is_close = is_close
+		_show(district)
 
 
 func _fetch_next() -> void:
@@ -204,27 +252,35 @@ func _load(piece: Piece) -> void:
 	var scene := load(piece.path) as PackedScene
 	if scene == null:
 		piece.has_failed = true
+		piece.is_mounted = false
 		return
 	piece.node = scene.instantiate()
 	piece.node.visible = false
+	if piece.kind == ROOMS:
+		piece.node.set_meta(META_EXPOSED, false)
 	add_child(piece.node, false, Node.INTERNAL_MODE_BACK)
+	piece_placed.emit(piece.node)
 	for district in _districts:
 		_show(district)
 
 
-# Shows the finest outside that is whole: the full one, else the simplified one, else the outline.
+# Shows every full piece of a close district; the simplified outside, else the outline, stands in
+# until the full outside is whole, and for a district too far for details.
 func _show(district: District) -> void:
 	var has_near := not district.near.is_empty()
 	for piece in district.near:
 		has_near = has_near and piece.node != null
 	var has_mid := district.mid != null and district.mid.node != null
+	var has_outline := district.outline != null and district.outline.node != null
+	var is_detailed := district.is_close or not (has_mid or has_outline)
+	var is_whole := has_near and is_detailed
 	for piece in district.near:
-		_set_shown(piece, has_near or district.mid == null)
-	_set_shown(district.mid, not has_near)
-	_set_shown(district.outline, not has_near and not has_mid)
+		_set_shown(piece, is_detailed)
+	_set_shown(district.mid, not is_whole)
+	_set_shown(district.outline, not is_whole and not has_mid)
 	_set_shown(district.solid, true)
 	for piece in district.rooms:
-		_set_shown(piece, true)
+		_set_shown(piece, is_detailed)
 
 
 func _set_shown(piece: Piece, is_shown: bool) -> void:

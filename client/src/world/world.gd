@@ -2,6 +2,9 @@
 extends Node3D
 
 signal signed_out
+# Emitted before the map named by the server is fetched, and once only its ground is awaited.
+signal map_needed(id: String)
+signal ground_awaited
 
 const Ephemeris := preload("res://src/galaxy/ephemeris.gd")
 const GalaxyMap := preload("res://src/galaxy/galaxy_map.gd")
@@ -81,11 +84,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func start() -> bool:
 	if not await _join():
 		return false
+	map_needed.emit(Game.body)
 	if not (await Packs.need([Game.body]) and _build_planet()):
 		refusal = MAP_FAILED
 		Game.leave()
 		return false
 	Ephemeris.load_data()
+	ground_awaited.emit()
 	await _stand_ready()
 	_build_air()
 	_build_players()
@@ -123,6 +128,7 @@ func _build_planet() -> bool:
 	_planet = (load(path) as PackedScene).instantiate()
 	add_child(_planet)
 	_apply_quality()
+	_apply_distances()
 	return true
 
 
@@ -258,9 +264,22 @@ func _on_rejoined(_welcome: Dictionary) -> void:
 func _on_setting_changed(key: String) -> void:
 	if key == "quality":
 		_apply_quality()
+	elif Settings.PRESETS.has(key):
+		_apply_distances()
 
 
 func _apply_quality() -> void:
 	var quality: int = Settings.value("quality")
 	_planet.detail = DETAIL_BY_QUALITY[quality]
 	_planet.set_terrain_parameter(&"ground_quality", quality)
+
+
+# How far off the buildings of a map that streams them are fetched and drawn.
+func _apply_distances() -> void:
+	var districts := _planet.get_node_or_null("Districts")
+	if districts == null:
+		return
+	districts.set_reach("near", Settings.value("detail_download"))
+	districts.set_reach("rooms", Settings.value("room_download"))
+	var is_limited: bool = Settings.value("draw_limited")
+	districts.draw_distance = Settings.value("draw_distance") if is_limited else INF

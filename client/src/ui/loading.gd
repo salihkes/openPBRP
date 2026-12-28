@@ -5,6 +5,7 @@ signal retry_requested
 
 const UiTheme := preload("res://src/ui/ui_theme.gd")
 const LOADING := "Loading your community…"
+const GROUND := "Preparing the ground…"
 const BALL_SIZE := Vector2(72, 72)
 const BAR_SIZE := Vector2(160, 18)
 const TEXT_WIDTH := 300.0
@@ -55,6 +56,11 @@ func track(pack_ids: Array) -> void:
 	_retry.hide()
 	show()
 	_refresh()
+
+
+# Everything counted is here; what remains is the ground around the player.
+func await_ground() -> void:
+	_detail.text = GROUND
 
 
 func finish() -> void:

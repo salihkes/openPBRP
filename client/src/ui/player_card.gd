@@ -98,7 +98,9 @@ func fit(room: Vector2) -> void:
 func _show(player_name: String, look: Dictionary) -> void:
 	_name.text = player_name
 	FontCoverage.cover(player_name)
-	var parts := [look["flag"].capitalize(), Looks.label(Catalog.moods(), look["mood"]),
+	var flag: String = look["flag"]
+	var parts := [Catalog.morph(flag).get("label", flag.capitalize()),
+			Looks.label(Catalog.moods(), look["mood"]),
 			Looks.label(Catalog.shapes(), look["shape"])]
 	_summary.text = "  •  ".join(parts.filter(func(part): return part != ""))
 	_portrait.show_look(look)

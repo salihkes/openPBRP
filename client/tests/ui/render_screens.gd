@@ -18,7 +18,9 @@ func run() -> void:
 	fewest_checks = 0
 	WindowWake.stay_awake(self)
 	root.theme = null
+	net.servers = Fixtures.SERVERS
 	for size in SIZES:
+		await _servers(size)
 		await _onboarding(size)
 		await _loading(size)
 		await _hud(size)
@@ -33,6 +35,18 @@ func _open(path: String, size: Vector2i) -> void:
 
 func _save(picture: String) -> void:
 	await _canvas.save("%s_%dx%d" % [picture, _canvas.size.x, _canvas.size.y], FRAMES)
+
+
+func _servers(size: Vector2i) -> void:
+	await _open("res://src/ui/server_list.gd", size)
+	await _save("servers")
+	press(_screen, "MoreServers")
+	await _save("servers_address")
+	net.replies.erase("/api/servers")
+	_screen.arrive()
+	await _save("servers_unreachable")
+	net.replies["/api/servers"] = Fixtures.servers_reply(Fixtures.SERVERS)
+	await close(_screen)
 
 
 func _onboarding(size: Vector2i) -> void:

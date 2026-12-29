@@ -10,11 +10,12 @@ var _signed_in := []
 
 
 func run() -> void:
-	fewest_checks = 33
+	fewest_checks = 35
 	await _skips_sign_in_with_a_session()
 	await _signs_in()
 	await _creates_an_account()
 	await _recovers_an_account()
+	await _goes_back_to_the_servers()
 	await _reports_an_unreachable_server()
 
 
@@ -166,4 +167,18 @@ func _reports_an_unreachable_server() -> void:
 	net.replies["/api/status"] = Fixtures.STATUS
 	await _press("Try again")
 	checks.ok(part(_screen, "name") != null, "try again reaches the sign-in form")
+	await close(_screen)
+
+
+func _goes_back_to_the_servers() -> void:
+	await _start()
+	checks.ok(part(_screen, "ChangeServer") == null, "a single server cannot be changed")
+	await close(_screen)
+	net.servers = Fixtures.SERVERS
+	await _start()
+	var asked := [0]
+	_screen.other_server_wanted.connect(func(): asked[0] += 1)
+	await _press("ChangeServer")
+	checks.same(asked[0], 1, "with several the player can go back to the list")
+	net.servers = []
 	await close(_screen)

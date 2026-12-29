@@ -18,6 +18,7 @@ const DEFAULTS := {
 	"vr_snap_turn": true,
 	"vr_seated": false,
 	"show_name_tags": true,
+	"loading_music": true,
 }
 # Settings that follow the quality tier until the player picks a value of their own: what each
 # holds at low, medium and high. Distances are in metres.
@@ -126,6 +127,8 @@ func _as_default_type(saved: Variant, default: Variant) -> Variant:
 
 
 func _default_quality() -> int:
-	if OS.has_feature("web_android") or OS.has_feature("web_ios"):
-		return QUALITY_LOW
-	return QUALITY_MEDIUM
+	return QUALITY_LOW if is_phone() else QUALITY_MEDIUM
+
+
+func is_phone() -> bool:
+	return OS.has_feature("web_android") or OS.has_feature("web_ios")

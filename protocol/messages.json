@@ -78,6 +78,11 @@
       "reply": {"object": {"name": "name", "role": "key"}},
       "session": "required"
     },
+    "GET /api/servers": {
+      "about": "Every server of this site, the main one first. path starts the addresses of a server's requests, socket and assets, and is empty for the main one. music is the SHA-256 of its /assets/loading.mp3, or empty when it has no song.",
+      "reply": {"object": {"servers": {"array": {"object": {"title": {"str": 64, "min": 1}, "description": {"str": 220}, "path": {"str": 33}, "online": {"int": [0, 100000]}, "capacity": {"int": [1, 100000]}, "building": "bool", "music": {"str": 64}}}, "max": 64}}},
+      "session": "none"
+    },
     "GET /api/status": {
       "reply": {"object": {"title": {"str": 64}, "online": {"int": [0, 100000]}, "capacity": {"int": [1, 100000]}, "build": {"str": 32}}},
       "session": "none"

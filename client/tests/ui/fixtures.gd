@@ -17,6 +17,14 @@ const MOODS := ["neutral", "happy", "sad", "serious", "angry"]
 const FLAGS := ["uk", "germany", "italy", "israel", "turkey", "poland", "france", "japan"]
 const ME := 7
 const STATUS := {"code": 200, "data": {"title": "Test server", "online": 3, "capacity": 100}}
+const SERVERS := [
+	{"title": "Test server", "description": "The main one", "path": "", "online": 3,
+			"capacity": 100, "building": true, "music": ""},
+	{"title": "Second", "description": "", "path": "/second", "online": 0,
+			"capacity": 50, "building": false, "music": ""},
+	{"title": "A server with quite a long name", "description": "", "path": "/third",
+			"online": 40, "capacity": 40, "building": false, "music": ""},
+]
 const SIGNED_OUT := {"code": 401, "data": {}}
 const CODES := ["abcd-efgh-1234", "ijkl-mnop-5678", "qrst-uvwx-9012", "yzab-cdef-3456",
 		"ghij-klmn-7890", "opqr-stuv-1234", "wxyz-abcd-5678", "efgh-ijkl-9012"]
@@ -26,7 +34,8 @@ const CODES := ["abcd-efgh-1234", "ijkl-mnop-5678", "qrst-uvwx-9012", "yzab-cdef
 static func fake_net(tree: SceneTree) -> Node:
 	var net := tree.root.get_node("Net")
 	net.set_script(FakeNet)
-	net.replies = {"/api/status": STATUS, "/api/me": SIGNED_OUT, "/api/flags": flags_reply()}
+	net.replies = {"/api/status": STATUS, "/api/me": SIGNED_OUT, "/api/flags": flags_reply(),
+			"/api/servers": servers_reply(SERVERS)}
 	return net
 
 
@@ -55,6 +64,10 @@ static func flags_reply() -> Dictionary:
 	for id in FLAGS:
 		rows.append({"id": id, "label": id.capitalize(), "sha256": "0".repeat(64)})
 	return {"code": 200, "data": {"flags": rows}}
+
+
+static func servers_reply(servers: Array) -> Dictionary:
+	return {"code": 200, "data": {"servers": servers}}
 
 
 static func prepare(tree: SceneTree) -> Node:

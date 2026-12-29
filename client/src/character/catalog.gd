@@ -56,11 +56,22 @@ static func clean_look(look: Dictionary) -> Dictionary:
 	return _clean(look, default_look())
 
 
+# How this server wants a flag shown: its label, shape, whether it has eyes or is flat paper.
+static func morph(flag: String) -> Dictionary:
+	var spec: Variant = _section("morphs").get(flag)
+	return spec if spec is Dictionary else {}
+
+
 # The shape a look shows; "auto" picks the one the catalog lists the flag under.
 static func resolve_shape(shape_id: String, flag: String) -> String:
+	var drawn := morph(flag)
+	if drawn.get("paper", false):
+		return PLAIN_LOOK["shape"]
 	var chosen: Variant = shapes().get(shape_id)
 	if not chosen is Dictionary or chosen.get("kind") != KIND_AUTO:
 		return shape_id
+	if shapes().has(drawn.get("shape")):
+		return drawn["shape"]
 	for id: String in shapes():
 		if _lists_flag(shapes()[id], flag):
 			return id

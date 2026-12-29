@@ -19,6 +19,8 @@ var _districts: Districts
 class StillPlanet:
 	extends Node3D
 
+	signal surface_ready
+
 	var eye := Vector3.ZERO
 	var checks: Array[Callable] = []
 
@@ -30,7 +32,7 @@ class StillPlanet:
 
 
 func run() -> void:
-	at_least = 34
+	at_least = 38
 	_write_district()
 	root.get_node("Packs").free()
 	_packs = SlowPacks.new()
@@ -50,6 +52,7 @@ func run() -> void:
 	await _check_refusal()
 	await _check_footing()
 	await _check_box()
+	await _check_ground_first()
 
 
 func _check_approach() -> void:
@@ -161,14 +164,29 @@ func _check_box() -> void:
 	check.ok(_is_shown("a_near00"), "and as near")
 
 
+# On arrival nothing but what stands underfoot competes with the ground.
+func _check_ground_first() -> void:
+	_packs.needed = []
+	_start(false)
+	await _stand(5.0)
+	check.ok(_is_held("a_solid"), "solid shapes underfoot arrive before the ground is ready")
+	check.same(_packs.needed, ["town_base"], "and nothing else is fetched until then")
+	check.ok(not _is_held("a_outline"), "nor is anything else loaded")
+	_planet.surface_ready.emit()
+	await _stand(5.0)
+	check.ok(_is_shown("a_near00") and _is_shown("a_room00"), "the rest follows the ground")
+
+
 # Replaces the streamer with a new one that has fetched nothing yet.
-func _start() -> void:
+func _start(has_ground := true) -> void:
 	if _districts != null:
 		_districts.free()
 	_districts = Districts.new()
 	_districts.index_folder = MAP
 	_districts.content_folder = FOLDER
 	_planet.add_child(_districts)
+	if has_ground:
+		_planet.surface_ready.emit()
 
 
 func _stand(distance: float) -> void:

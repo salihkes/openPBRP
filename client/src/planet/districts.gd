@@ -19,6 +19,8 @@ const FOOTING := 10.0
 const DOORSTEP := 1.0
 # Details are hidden this many times farther out than they are shown, so a border does not flicker.
 const HYSTERESIS := 1.1
+# Runs after the ground's own scripts, which so get first use of the shared frame allowance.
+const AFTER_GROUND := 1
 const SOLID := "solid"
 const ROOMS := "rooms"
 
@@ -37,6 +39,8 @@ var _pieces: Array[Piece] = []
 var _queue: Array[Piece] = []
 var _in_flight := 0
 var _since := REASSESS
+# Until there is ground to arrive on, only what stands underfoot is fetched and loaded.
+var _waits_for_ground := false
 
 
 class Piece:
@@ -66,6 +70,7 @@ class District:
 
 
 func _ready() -> void:
+	process_priority = AFTER_GROUND
 	_planet = get_parent() as Node3D
 	if _planet == null or not _planet.has_method("viewer"):
 		return
@@ -78,6 +83,9 @@ func _ready() -> void:
 		_districts.append(_district(entry, folder))
 	if _planet.has_method("wait_for_solid"):
 		_planet.wait_for_solid(is_solid_near)
+	if _planet.has_signal("surface_ready") and not Engine.is_editor_hint():
+		_waits_for_ground = true
+		_planet.surface_ready.connect(_on_surface_ready, CONNECT_ONE_SHOT)
 
 
 func _process(delta: float) -> void:
@@ -194,6 +202,8 @@ func _is_more_urgent(a: Piece, b: Piece) -> bool:
 
 # What has been fetched is wanted however far the viewer has gone since.
 func _is_wanted(piece: Piece) -> bool:
+	if _waits_for_ground and not piece.is_underfoot:
+		return false
 	return piece.is_mounted or (_is_in_reach(piece) and not piece.has_failed)
 
 
@@ -212,6 +222,10 @@ func _approach(district: District) -> void:
 	if is_close != district.is_close:
 		district.is_close = is_close
 		_show(district)
+
+
+func _on_surface_ready() -> void:
+	_waits_for_ground = false
 
 
 func _fetch_next() -> void:

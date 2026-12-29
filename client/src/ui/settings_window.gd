@@ -1,7 +1,8 @@
 # The settings window: the player's choices on one side, their account on the other.
 extends "res://src/ui/window.gd"
 
-signal signed_out
+# The player is done with this world: signed out, or off to another server.
+signal left
 signal sign_out_failed
 
 const Account := preload("res://src/ui/account.gd")
@@ -35,6 +36,7 @@ var _columns: BoxContainer
 var _controls := {}
 var _captions := {}
 var _follow: Button
+var _change_server: Button
 var _fields := {}
 var _status: Label
 var _who: Label
@@ -69,6 +71,7 @@ func fit(room: Vector2) -> void:
 # Fills in whose account this is and forgets anything typed before.
 func reset(player_name: String) -> void:
 	leaving = false
+	_change_server.visible = Net.servers.size() > 1
 	_player_name = player_name
 	_who.text = "Signed in as %s" % player_name
 	_status.text = ""
@@ -185,6 +188,9 @@ func _account_column() -> Control:
 	var change := UiTheme.button("Change password", _change_password)
 	change.name = "ChangePassword"
 	column.add_child(change)
+	_change_server = UiTheme.button("Change server", _leave)
+	_change_server.name = "ChangeServer"
+	column.add_child(_change_server)
 	var leave := UiTheme.button("Sign out", _sign_out)
 	leave.name = "SignOut"
 	column.add_child(leave)
@@ -244,6 +250,11 @@ func _change_password() -> void:
 		_status.text = Account.failure(reply, WRONG_PASSWORD)
 
 
+func _leave() -> void:
+	leaving = true
+	left.emit()
+
+
 func _sign_out() -> void:
 	if _busy:
 		return
@@ -255,4 +266,4 @@ func _sign_out() -> void:
 		sign_out_failed.emit()
 		return
 	_status.text = ""
-	signed_out.emit()
+	left.emit()

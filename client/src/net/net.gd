@@ -1,4 +1,4 @@
-# HTTP requests and the game socket, both to the site the page came from.
+# HTTP requests and the game socket, both to the chosen server of the site the page came from.
 extends Node
 
 signal socket_opened
@@ -9,16 +9,26 @@ const SERVER_ARGUMENT := "--server="
 const UNREACHABLE := {"code": 0, "data": {}, "retry_after": 0}
 const RETRY_HEADER := "retry-after:"
 const DOWNLOAD_CHUNK := 4 << 20
+const PAGE_DOWNLOADS := "pageDownloads"
+
+# Every server the site offers, as GET /api/servers lists them.
+var servers := []
+# What starts the addresses of the chosen server; empty for the site's main one.
+var path := ""
 
 var _origin := ""
 var _cookies := {}
 var _socket: WebSocketPeer
 var _socket_open := false
 var _handlers := {}
+# What fetches whole files for the game in a browser; null elsewhere.
+var _page: JavaScriptObject
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if OS.has_feature("web"):
+		_page = JavaScriptBridge.get_interface(PAGE_DOWNLOADS)
 
 
 func _process(_delta: float) -> void:
@@ -46,13 +56,17 @@ func origin() -> String:
 	return _origin
 
 
+func _address(target: String) -> String:
+	return origin() + path + target
+
+
 # Posts body as JSON when given, otherwise gets. Returns {code, data, retry_after}; code 0 means
 # unreachable, and retry_after is the seconds the server asked us to wait, or 0.
-func api(path: String, body: Variant = null) -> Dictionary:
+func api(target: String, body: Variant = null) -> Dictionary:
 	var method := HTTPClient.METHOD_GET if body == null else HTTPClient.METHOD_POST
 	var text := "" if body == null else JSON.stringify(body)
 	var http := _new_request()
-	if http.request(origin() + path, _headers(body != null), method, text) != OK:
+	if http.request(_address(target), _headers(body != null), method, text) != OK:
 		http.queue_free()
 		return UNREACHABLE
 	var result: Array = await http.request_completed
@@ -68,10 +82,28 @@ func api(path: String, body: Variant = null) -> Dictionary:
 	}
 
 
-# Returns the file's bytes, or nothing if it could not be fetched. progress gets (received, total).
-func download(path: String, progress := Callable()) -> PackedByteArray:
+# Returns the file's bytes, or nothing if it could not be fetched. progress gets the count so far.
+func download(target: String, progress := Callable()) -> PackedByteArray:
+	if _page != null:
+		return await _download_by_page(target, progress)
+	return await _download_by_request(target, progress)
+
+
+func _download_by_page(target: String, progress: Callable) -> PackedByteArray:
+	var file: JavaScriptObject = _page.begin(_address(target))
+	while not file.settled:
+		await get_tree().process_frame
+		if progress.is_valid():
+			progress.call(int(file.received))
+	var bytes: JavaScriptObject = file.bytes
+	if bytes == null:
+		return PackedByteArray()
+	return JavaScriptBridge.js_buffer_to_packed_byte_array(bytes)
+
+
+func _download_by_request(target: String, progress: Callable) -> PackedByteArray:
 	var http := _new_request()
-	if http.request(origin() + path, _headers(false)) != OK:
+	if http.request(_address(target), _headers(false)) != OK:
 		http.queue_free()
 		return PackedByteArray()
 	var outcome := []
@@ -80,7 +112,7 @@ func download(path: String, progress := Callable()) -> PackedByteArray:
 	while outcome.is_empty():
 		await get_tree().process_frame
 		if progress.is_valid():
-			progress.call(http.get_downloaded_bytes(), http.get_body_size())
+			progress.call(http.get_downloaded_bytes())
 	http.queue_free()
 	var ok: bool = outcome[0][0] == HTTPRequest.RESULT_SUCCESS and outcome[0][1] == 200
 	return outcome[0][2] if ok else PackedByteArray()
@@ -105,12 +137,12 @@ func handled() -> Array:
 	return _handlers.keys()
 
 
-func open_socket(path: String) -> void:
+func open_socket(target: String) -> void:
 	close_socket()
 	_socket = WebSocketPeer.new()
 	_socket.inbound_buffer_size = SOCKET_BUFFER
 	_socket.handshake_headers = _identity_headers()
-	if _socket.connect_to_url("ws" + origin().trim_prefix("http") + path) != OK:
+	if _socket.connect_to_url("ws" + _address(target).trim_prefix("http")) != OK:
 		_socket = null
 		socket_closed.emit(0, "")
 

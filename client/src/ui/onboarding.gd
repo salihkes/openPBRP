@@ -2,6 +2,7 @@
 extends Control
 
 signal signed_in(name: String)
+signal other_server_wanted
 
 const UiTheme := preload("res://src/ui/ui_theme.gd")
 const FontCoverage := preload("res://src/ui/font_coverage.gd")
@@ -213,7 +214,16 @@ func _server_row() -> Control:
 	var online := UiTheme.label(_population(), 18, "OnlineLabel")
 	online.name = "Online"
 	parts.add_child(online)
+	if Net.servers.size() > 1:
+		parts.add_child(_change_button())
 	return row
+
+
+func _change_button() -> Button:
+	var change := UiTheme.button("Change", _press.bind(other_server_wanted.emit), UiTheme.TOUCH)
+	change.name = "ChangeServer"
+	change.theme_type_variation = "TabButton"
+	return change
 
 
 func _population() -> String:

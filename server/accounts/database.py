@@ -55,6 +55,15 @@ MIGRATIONS = (
         value TEXT NOT NULL
     );
     """,
+    """
+    CREATE TABLE world_profiles (
+        world TEXT NOT NULL,
+        account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        look TEXT,
+        position TEXT,
+        PRIMARY KEY (world, account_id)
+    );
+    """,
 )
 
 

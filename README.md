@@ -60,6 +60,26 @@ Rebuild with `tools/build/packs.sh`; players download only the packs whose conte
 A server can use another map: put it in `client/content/<name>/` with a scene `<name>.tscn`, build
 the packs, and set `body` to that name, with a matching `spawn`, in `server/config/server.json`.
 
+### Several servers on one site
+
+Copy `server/config/servers.example.json` to `servers.json` to offer more than one server. Players
+then choose one before they sign in. Accounts, bans and limits are shared; each server has its own
+players, map, looks and positions. The first entry is the main server and is set up by
+`server.json`. Every further one has:
+
+| Key | What it says |
+| --- | --- |
+| `id` | lowercase letters, digits and underscores; it starts the server's addresses |
+| `title`, `description` | what the list of servers shows |
+| `settings` | its own `body`, `radius`, `spawn`, `capacity`, `default_flag` and `plugins` |
+| `shared` | which packs besides its map it offers, `*` allowed; left out, all of them |
+| `exclude` | files in its map's folder that stay out of the pack, `*` allowed |
+
+Its own files go in `server/assets/worlds/<id>/`: `flags/`, optionally `loading.mp3`, a song
+played from sign-in until the world is ready, and optionally `morphs.json`, which turns its flags
+into drawn balls: `{"<flag>": {"label": "...", "shape": "ball", "eyes": true, "paper": false}}`.
+The main server may have the same `loading.mp3` and `morphs.json` in `server/assets/`.
+
 ### Towns too heavy to send at once
 
 A scene with millions of triangles does not belong under `Placements`: every player would download

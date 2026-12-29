@@ -7,5 +7,9 @@ godot="${GODOT:-/Applications/Godot 4.9 dev1.app/Contents/MacOS/Godot}"
 
 "$godot" --headless --path "$root/client" --import
 "$godot" --headless --path "$root/client" --script res://tools/build_packs.gd
-"$root/.venv/bin/python" "$root/tools/build/sign_manifest.py"
+if [ -f "$root/server/config/servers.json" ]; then
+	(cd "$root" && .venv/bin/python -m tools.build.worlds)
+else
+	"$root/.venv/bin/python" "$root/tools/build/sign_manifest.py"
+fi
 "$root/.venv/bin/python" "$root/tools/build/compress_packs.py"

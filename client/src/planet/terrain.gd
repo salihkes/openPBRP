@@ -6,7 +6,9 @@ const Cube := preload("res://src/planet/cube_sphere.gd")
 const Tiles := preload("res://src/planet/tiles.gd")
 const SHADER := preload("res://src/planet/terrain.gdshader")
 const GRID := 32
-const DEEPEST := 6
+# The quadtree reaches this level at least, and further until a patch is this fine.
+const SHALLOWEST := 6
+const FINEST_PATCH := 16.0
 # A patch splits when the viewer is nearer than this many of its own widths: sooner while its
 # children bring sharper tiles, later once they only add vertices.
 const SPLIT_FOR_TILES := 3.0
@@ -53,6 +55,7 @@ var _kept := {}
 var _wanted := {}
 var _missing: Array = []
 var _is_stale := true
+var _deepest := SHALLOWEST
 var _viewer := Vector3.INF
 var _viewer_up := Vector3.UP
 
@@ -105,6 +108,7 @@ func update(viewer: Vector3) -> void:
 
 func _recut(viewer: Vector3) -> void:
 	_is_stale = false
+	_deepest = maxi(SHALLOWEST, Cube.level_for(radius, FINEST_PATCH))
 	_viewer = viewer
 	_viewer_up = viewer.normalized() if viewer.length_squared() > 0.0 else Vector3.UP
 	_kept.clear()
@@ -125,7 +129,7 @@ func patch_count() -> int:
 # True once the patch under the viewer shows the finest tile it will ever ask for.
 func is_sharp_at_viewer() -> bool:
 	var at := Cube.locate(_viewer_up)
-	for level in range(DEEPEST, -1, -1):
+	for level in range(_deepest, -1, -1):
 		var across := 1 << level
 		var x := mini(int(at.x * across), across - 1)
 		var y := mini(int(at.y * across), across - 1)
@@ -144,7 +148,7 @@ func _visit(face: int, level: int, x: int, y: int) -> void:
 	var distance := _viewer.distance_to(spot.up * (radius + (spot.low + spot.high) * 0.5))
 	var shape_split := SPLIT_FOR_PEAKS if tall_peaks else SPLIT_FOR_SHAPE
 	var split := SPLIT_FOR_TILES if level < tiles.levels - 1 else shape_split
-	if level < DEEPEST and distance < split * detail * width:
+	if level < _deepest and distance < split * detail * width:
 		for child in 4:
 			_visit(face, level + 1, x * 2 + child % 2, y * 2 + child / 2)
 		return

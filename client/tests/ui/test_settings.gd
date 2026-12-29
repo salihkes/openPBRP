@@ -120,7 +120,7 @@ func _drop_the_connection(_body: Variant) -> Dictionary:
 func _signs_out() -> void:
 	var heard := [0]
 	var notice: Control = _hud.get_node("Notice")
-	_hud.signed_out.connect(func(): heard[0] += 1)
+	_hud.left.connect(func(): heard[0] += 1)
 	net.replies["/api/logout"] = _drop_the_connection
 	press(_window, "SignOut")
 	await settle()

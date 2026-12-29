@@ -10,6 +10,8 @@ var frames := 0
 var quick := []
 var asked := []
 var failing := []
+# The path and hash of each file asked for.
+var files := []
 
 
 func need(ids: Array) -> bool:
@@ -39,5 +41,6 @@ func pending_bytes(ids: Array) -> int:
 	return total
 
 
-func verified(_path: String, _sha: String, _progress := Callable()) -> PackedByteArray:
+func verified(path: String, sha: String, _progress := Callable()) -> PackedByteArray:
+	files.append([path, sha])
 	return PackedByteArray()

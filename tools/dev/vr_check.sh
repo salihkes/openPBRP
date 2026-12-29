@@ -23,7 +23,7 @@ sed -i.bak 's|^exclude_filter=.*|exclude_filter=""|' "$work/client/export_preset
 "$godot" --headless --path "$work/client" --import > "$work/import.log" 2>&1 || true
 "$godot" --headless --path "$work/client" --export-release Web "$work/out/index.html" \
 	> "$work/export.log" 2>&1
-cp "$work/web/shell/boot.js" "$work/web/shell/haptics.js" "$work/web/shell/shell.css" "$work/out/"
+cp "$work"/web/shell/*.js "$work/web/shell/shell.css" "$work/out/"
 if [ ! -s "$work/emulator.js" ]; then
 	curl -sL --max-time 60 -o "$work/emulator.js" "$emulator"
 fi

@@ -1,11 +1,12 @@
 # The playable world: the planet with its sky, water and weather, the players and the interface.
 extends Node3D
 
-signal signed_out
+signal left
 # Emitted before the map named by the server is fetched, and once only its ground is awaited.
 signal map_needed(id: String)
 signal ground_awaited
 
+const Budget := preload("res://src/core/frame_budget.gd")
 const Ephemeris := preload("res://src/galaxy/ephemeris.gd")
 const GalaxyMap := preload("res://src/galaxy/galaxy_map.gd")
 const PlanetSky := preload("res://src/sky/sky.gd")
@@ -133,8 +134,10 @@ func _build_planet() -> bool:
 
 
 func _stand_ready() -> void:
+	Budget.is_covered = true
 	while not _planet.is_surface_ready():
 		await get_tree().process_frame
+	Budget.is_covered = false
 
 
 func _build_air() -> void:
@@ -188,7 +191,7 @@ func _build_interface() -> void:
 	_map.closed.connect(_player.clear_move_override)
 	_hud.map_requested.connect(_open_map)
 	_hud.reconnect_requested.connect(Game.enter)
-	_hud.signed_out.connect(func(): signed_out.emit())
+	_hud.left.connect(left.emit)
 	_players.player_clicked.connect(_hud.show_player_card)
 
 

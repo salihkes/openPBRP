@@ -10,11 +10,21 @@ const FOLDER_BY_KIND := {
 const SETTINGS := "res://content/packs.json"
 const CATALOG := "res://content/catalog.json"
 const ASSETS := "res://../server/assets"
+const SERVERS := "res://../server/config/servers.json"
+const MANIFEST := ASSETS + "/manifest.json"
+# Every pack of every server; tools/build/worlds.py makes each server's own manifest from it.
+const ALL_PACKS := "res://../output/all_packs.json"
 const SCRATCH := "user://pack_build.pck"
 const SKIPPED_EXTENSIONS := ["uid", "md"]
 
+# Map pack -> patterns of the files in its folder that stay out of it.
+var _left_out := {}
+
 
 func _init() -> void:
+	var has_servers := FileAccess.file_exists(SERVERS)
+	if has_servers:
+		_read_left_out()
 	var settings := JsonFile.read(SETTINGS)
 	var packs := {}
 	DirAccess.make_dir_recursive_absolute(ASSETS + "/blobs")
@@ -24,10 +34,18 @@ func _init() -> void:
 			return
 	var manifest := {"version": 1, "packs": packs, "catalog": JsonFile.read(CATALOG)}
 	# The inventory follows the catalog order so matching pieces share a page.
-	FileAccess.open(ASSETS + "/manifest.json", FileAccess.WRITE).store_string(
+	var output := ALL_PACKS if has_servers else MANIFEST
+	DirAccess.make_dir_recursive_absolute(output.get_base_dir())
+	FileAccess.open(output, FileAccess.WRITE).store_string(
 		JSON.stringify(manifest, "\t", false)
 	)
 	quit(0)
+
+
+func _read_left_out() -> void:
+	for server: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(SERVERS)):
+		if server.has("exclude"):
+			_left_out[server["settings"]["body"]] = server["exclude"]
 
 
 func _build_kind(kind: String, required: Array, packs: Dictionary) -> bool:
@@ -69,6 +87,8 @@ func _build(id: String, kind: String) -> Dictionary:
 func _pack_files(folder: String, kind: String) -> Array:
 	var files := []
 	for path: String in _walk(folder):
+		if _is_left_out(folder, path):
+			continue
 		var extension := path.get_extension().to_lower()
 		if extension in SKIPPED_EXTENSIONS or FileAccess.file_exists(path + ".import"):
 			continue
@@ -97,3 +117,8 @@ func _walk(folder: String) -> Array:
 	for name in DirAccess.get_directories_at(folder):
 		found.append_array(_walk("%s/%s" % [folder, name]))
 	return found
+
+
+func _is_left_out(folder: String, path: String) -> bool:
+	var patterns: Array = _left_out.get(folder.get_file(), [])
+	return patterns.any(path.trim_prefix(folder + "/").match)

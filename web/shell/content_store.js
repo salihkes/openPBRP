@@ -1,7 +1,9 @@
 // Keeps downloaded content on this device, each file under the SHA-256 the server names it by.
 const STORE = 'content';
+const SERVERS = '/api/servers';
 const MANIFEST = '/assets/manifest.json';
-const BLOB = /^\/assets\/blobs\/([0-9a-f]{64})\.([a-z0-9]{1,8})$/;
+// Every server of the site has its own path before this, and they share what has the same hash.
+const BLOB = /\/(assets\/blobs\/([0-9a-f]{64})\.([a-z0-9]{1,8}))$/;
 const LISTED = /[0-9a-f]{64}/g;
 const PRUNED_KIND = 'pck';
 const TIDY = 'tidy';
@@ -36,32 +38,43 @@ async function kept(path) {
 
 // The file from this device, or from the server and then kept. A request with a query asks for
 // a fresh copy, past whatever is here.
-async function supply(event, url, sha) {
-  const here = url.search === '' ? await kept(url.pathname) : undefined;
+async function supply(event, url, [, path, sha]) {
+  const here = url.search === '' ? await kept(path) : undefined;
   if (here) {
     return here;
   }
   const reply = await fetch(event.request);
   if (reply.status === 200) {
-    event.waitUntil(keep(url.pathname, reply.clone(), sha).catch(() => {}));
+    event.waitUntil(keep(path, reply.clone(), sha).catch(() => {}));
   }
   return reply;
 }
 
-// Drops every kept pack that is not in the server's list, so replaced content does not pile up.
-async function tidy() {
-  const reply = await fetch(MANIFEST, { cache: 'no-cache' });
+async function textOf(path) {
+  const reply = await fetch(path, { cache: 'no-cache' });
   if (reply.status !== 200) {
-    return;
+    throw new Error(path + ': ' + reply.status);
   }
-  const listed = new Set((await reply.text()).match(LISTED) || []);
+  return reply.text();
+}
+
+// The hashes in the lists of all the site's servers.
+async function listedHashes() {
+  const { servers } = JSON.parse(await textOf(SERVERS));
+  const lists = await Promise.all(servers.map((server) => textOf(server.path + MANIFEST)));
+  return new Set(lists.join().match(LISTED) || []);
+}
+
+// Drops every kept pack that no server lists, so replaced content does not pile up.
+async function tidy() {
+  const listed = await listedHashes();
   if (listed.size === 0) {
     return;
   }
   const store = await caches.open(STORE);
   for (const request of await store.keys()) {
     const name = BLOB.exec(new URL(request.url).pathname);
-    if (name && name[2] === PRUNED_KIND && !listed.has(name[1])) {
+    if (name && name[3] === PRUNED_KIND && !listed.has(name[2])) {
       await store.delete(request);
     }
   }
@@ -76,7 +89,7 @@ self.addEventListener('fetch', (event) => {
   const name = BLOB.exec(url.pathname);
   const whole = !event.request.headers.has('Range');
   if (name && whole && event.request.method === 'GET' && url.origin === self.location.origin) {
-    event.respondWith(supply(event, url, name[1]));
+    event.respondWith(supply(event, url, name));
   }
 });
 

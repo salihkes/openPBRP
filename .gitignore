@@ -17,12 +17,16 @@ server/config/*.pem
 client/data/identity.json
 client/data/build.json
 
-# The personal map: geography, its vegetation code, its baked towns and the table they are baked
-# from. server/config/server.json selects it.
+# The personal maps: geography, vegetation code, baked towns, the tables they are baked from and
+# a viewer. server/config/server.json and servers.json select them.
 client/content/alps/
 client/content/alps_*/
 client/src/planet/alpine_*
 tools/bake/sources/alps/
+client/content/pbrp/
+client/content/pbrp_*/
+client/tests/planet/heritage.*
+tools/bake/sources/pbrp/
 
 # Player-supplied content: accessory packs, sounds and flags. Only the tables stay.
 client/content/civilian_hats/
@@ -57,6 +61,7 @@ server/data/
 server/assets/blobs/
 server/assets/manifest.json
 server/assets/manifest.sig
+server/assets/worlds/
 web/play/
 output/
 

@@ -11,6 +11,7 @@ const Tesseract := preload("res://src/character/tesseract.gd")
 const InkOutline := preload("res://src/character/ink_outline.gd")
 const Fitting := preload("res://src/character/fitting.gd")
 const SpeechBubble := preload("res://src/character/speech_bubble.gd")
+const Paper := preload("res://src/character/paper.gd")
 const SKIN_SHADER := preload("res://src/character/flag_body.gdshader")
 const ART := "res://content/countryball/"
 const DEFAULT_FLAG := ART + "flag_default.png"
@@ -62,6 +63,7 @@ var _model := Node3D.new()
 var _body := MeshInstance3D.new()
 var _outline := MeshInstance3D.new()
 var _eyes := MeshInstance3D.new()
+var _paper: Paper
 var _items := Node3D.new()
 var _tag := Label3D.new()
 var _bubble: Node3D = SpeechBubble.new()
@@ -113,10 +115,14 @@ func apply_look(look: Dictionary) -> void:
 	var wanted := Catalog.clean_look(look)
 	if wanted == _look:
 		return
+	var redrawn := Catalog.morph(wanted["flag"]) != Catalog.morph(_look.get("flag", ""))
 	_look = wanted
 	_generation += 1
 	_take_off_all_but(wanted["items"])
 	_set_shape(Catalog.resolve_shape(wanted["shape"], wanted["flag"]))
+	if redrawn:
+		# The flag still worn does not fit a body drawn another way.
+		set_flag_texture(null)
 	set_mood(wanted["mood"])
 	_deliver_flag(_flag_arrived.bind(_generation), wanted["flag"])
 	for id: String in wanted["items"]:
@@ -160,6 +166,21 @@ func set_flag_texture(flag: Texture2D) -> void:
 	_write_flag(_skin)
 	if _effect != null:
 		_effect.set_flag(_flag, _write_flag)
+	var morph := Catalog.morph(_look.get("flag", "")) if flag != null else {}
+	var is_paper: bool = morph.get("paper", false)
+	_eyes.visible = not is_paper and morph.get("eyes", true)
+	_body.visible = not is_paper and _effect == null
+	_outline.visible = _body.visible
+	_show_paper(flag if is_paper else null)
+
+
+func _show_paper(drawing: Texture2D) -> void:
+	if _paper == null:
+		if drawing == null:
+			return
+		_paper = Paper.new(2.0 * BALL_REST_HEIGHT / MODEL_SCALE)
+		_model.add_child(_paper)
+	_paper.show_drawing(drawing)
 
 
 func look() -> Dictionary:

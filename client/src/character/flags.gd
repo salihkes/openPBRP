@@ -60,6 +60,13 @@ static func forget_list() -> void:
 	_listed = false
 
 
+# Starts over with an empty list, for another server's flags.
+static func change_server() -> void:
+	_adopt_list([])
+	_listed = false
+	_asked_at = -RETRY_MSEC
+
+
 # The flag's texture, or null when the server has no such flag or it cannot be trusted.
 static func texture(id: String) -> Texture2D:
 	await list()

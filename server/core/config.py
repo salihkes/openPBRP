@@ -9,23 +9,28 @@ MAX_CAPACITY = 4096
 
 def load(folder):
     """The settings as a dictionary; a key the template does not know is refused."""
-    settings = _read(folder / TEMPLATE)
+    settings = read(folder / TEMPLATE)
     personal = folder / PERSONAL
     if personal.exists():
-        _overlay(settings, _read(personal), PERSONAL)
-    settings["capacity"] = max(1, min(int(settings["capacity"]), MAX_CAPACITY))
+        overlay(settings, read(personal), PERSONAL)
+    limit_capacity(settings)
     return settings
 
 
-def _read(path):
+def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _overlay(settings, changes, where):
+def limit_capacity(settings):
+    settings["capacity"] = max(1, min(int(settings["capacity"]), MAX_CAPACITY))
+
+
+def overlay(settings, changes, where):
+    """Lays `changes` over `settings`; `where` names their source when a key is refused."""
     for key, value in changes.items():
         if key not in settings:
             raise SystemExit(f"{where}: unknown setting {key}")
         if isinstance(settings[key], dict) and isinstance(value, dict):
-            _overlay(settings[key], value, f"{where}: {key}")
+            overlay(settings[key], value, f"{where}: {key}")
         else:
             settings[key] = value

@@ -10,6 +10,8 @@ const HINT := Color("b6edff")
 const LOBBY_BLUE := Color("205b96")
 const LOBBY_EDGE := Color("2686be")
 const STAGE_BLUE := Color("075b9f")
+const NOTE_YELLOW := Color("ffdf3f")
+const NOTE_INK := Color("4a3200")
 const CLEAR := Color.TRANSPARENT
 const CHROME := "res://assets/ui/chrome/%s.svg"
 const PORTRAITS := "res://assets/ui/portraits/%s.png"
@@ -68,9 +70,9 @@ static func box(fill: Color, border: Color, radius := 14, width := 2,
 	return style
 
 
-static func skin(art: String, edge: float, padding: float) -> StyleBoxTexture:
+static func skin(look: String, edge: float, padding: float) -> StyleBoxTexture:
 	var style := StyleBoxTexture.new()
-	style.texture = load(CHROME % art)
+	style.texture = art(look)
 	for side in SIDES:
 		style.set_texture_margin(side, edge)
 		style.set_content_margin(side, padding)
@@ -122,10 +124,10 @@ static func button(text: String, action: Callable, height := 48.0) -> Button:
 	return control
 
 
-static func round_button(art: String, tip: String, action: Callable) -> TextureButton:
+static func round_button(look: String, tip: String, action: Callable) -> TextureButton:
 	var control := TextureButton.new()
-	control.texture_normal = load(CHROME % art)
-	control.texture_focused = load(CHROME % "focus")
+	control.texture_normal = art(look)
+	control.texture_focused = art("focus")
 	control.ignore_texture_size = true
 	control.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	control.custom_minimum_size = Vector2(TOUCH, TOUCH)
@@ -133,6 +135,16 @@ static func round_button(art: String, tip: String, action: Callable) -> TextureB
 	control.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	control.pressed.connect(action)
 	return control
+
+
+static func art(name: String) -> Texture2D:
+	return load(CHROME % name)
+
+
+static func icon(name: String, dimensions: Vector2) -> TextureRect:
+	var picture := picture_frame(dimensions)
+	picture.texture = art(name)
+	return picture
 
 
 static func field(secret := false, limit := 128) -> LineEdit:
@@ -175,6 +187,7 @@ static func _build() -> Theme:
 	_panels(theme)
 	_buttons(theme)
 	_list_buttons(theme)
+	_server_list(theme)
 	_menus(theme)
 	_notice(theme)
 	_line_edits(theme)
@@ -278,6 +291,39 @@ static func _list_buttons(theme: Theme) -> void:
 	theme.set_stylebox("normal", "WornTile", box(Color("dff3fa"), Color("edb532"), 9, 3, 4))
 
 
+static func _server_list(theme: Theme) -> void:
+	var row := "ServerButton"
+	theme.set_type_variation(row, "Button")
+	_set_boxes(theme, BUTTON_STATES, row, box(LOBBY_BLUE, LOBBY_EDGE, 29, 3, 0))
+	_set_boxes(theme, ["hover", "pressed"], row, box(DEEP, HINT, 29, 3, 0))
+	theme.set_stylebox("focus", row, box(CLEAR, GOLD, 29, 3, 0))
+	var note := "StickyNote"
+	theme.set_type_variation(note, "Button")
+	_set_boxes(theme, BUTTON_STATES, note, _paper(NOTE_YELLOW))
+	theme.set_stylebox("hover", note, _paper(NOTE_YELLOW.lightened(0.35)))
+	theme.set_stylebox("focus", note, box(CLEAR, Color.WHITE, 2, 2, 0))
+	_set_colors(theme, ["font_color", "font_hover_color", "font_pressed_color",
+			"font_focus_color"], note, NOTE_INK)
+	theme.set_font("font", note, font(BOLD, true))
+	for bar: Array in [["LitBar", Color("17cc12"), Color("078a08")],
+			["UnlitBar", Color("0a4a80"), OUTLINE]]:
+		theme.set_type_variation(bar[0], "Panel")
+		theme.set_stylebox("panel", bar[0], _leaning(box(bar[1], bar[2], 3, 2, 0)))
+
+
+static func _paper(colour: Color) -> StyleBoxFlat:
+	var sheet := box(colour, CLEAR, 2, 0, 6)
+	sheet.shadow_color = Color("04305a80")
+	sheet.shadow_size = 5
+	sheet.shadow_offset = Vector2(3, 5)
+	return sheet
+
+
+static func _leaning(style: StyleBoxFlat) -> StyleBoxFlat:
+	style.skew = Vector2(0.12, 0.0)
+	return style
+
+
 static func _notice(theme: Theme) -> void:
 	var type := "NoticeButton"
 	theme.set_type_variation(type, "Button")
@@ -322,8 +368,8 @@ static func _check_boxes(theme: Theme) -> void:
 	_set_boxes(theme, ["normal", "pressed", "disabled"], type, box(CLEAR, CLEAR, 12, 0, 8))
 	_set_boxes(theme, ["hover", "hover_pressed"], type, box(Color("205b9655"), CLEAR, 12, 0, 8))
 	theme.set_stylebox("focus", type, box(CLEAR, GOLD, 12, 2, 8))
-	theme.set_icon("unchecked", type, load(CHROME % "checkbox_unchecked"))
-	theme.set_icon("checked", type, load(CHROME % "checkbox_checked"))
+	theme.set_icon("unchecked", type, art("checkbox_unchecked"))
+	theme.set_icon("checked", type, art("checkbox_checked"))
 	theme.set_constant("h_separation", type, 10)
 	theme.set_font("font", type, font(REGULAR))
 	theme.set_font_size("font_size", type, BODY_SIZE)

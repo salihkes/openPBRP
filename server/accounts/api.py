@@ -103,7 +103,8 @@ async def recover(request):
         raise Refusal(401, WRONG_RECOVERY)
     state.accounts.set_password(account["id"], password_hash)
     state.sessions.end_all(account["id"])
-    state.world.kick(account["id"], "Your password was changed.")
+    for server in state.site:
+        server.world.kick(account["id"], "Your password was changed.")
     codes = state.recovery.fresh(account["id"])
     return _signed_in(request, account["id"], {"name": account["name"], "recovery_codes": codes})
 

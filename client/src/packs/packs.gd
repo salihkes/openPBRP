@@ -6,6 +6,7 @@ signal download_finished(label: String)
 
 const Inspector := preload("res://src/packs/pack_inspector.gd")
 const JsonFile := preload("res://src/core/json_file.gd")
+const Together := preload("res://src/core/together.gd")
 const MANIFEST := "/assets/manifest.json"
 const SIGNATURE := "/assets/manifest.sig"
 const BLOBS := "/assets/blobs/"
@@ -23,8 +24,11 @@ var _busy := {}
 
 
 # True when the content folder is on this machine, as in the editor: nothing needs fetching.
+# The folder holds what the main server offers; another one is always asked for its own.
 func is_local() -> bool:
-	return not OS.has_feature("web") and DirAccess.dir_exists_absolute(LOCAL_CONTENT)
+	if OS.has_feature("web") or Net.path != "":
+		return false
+	return DirAccess.dir_exists_absolute(LOCAL_CONTENT)
 
 
 # Fetches and checks the list of content. False means the server's list cannot be trusted.
@@ -32,9 +36,10 @@ func prepare() -> bool:
 	if is_local():
 		_manifest = {"packs": {}, "catalog": JsonFile.read(LOCAL_CATALOG)}
 		return true
-	var listing := await Net.download(MANIFEST)
-	var signature := await Net.download(SIGNATURE)
-	if listing.is_empty() or not _is_signed(listing, signature):
+	var files: Array[Callable] = [Net.download.bind(MANIFEST), Net.download.bind(SIGNATURE)]
+	var found := await Together.results(get_tree(), files)
+	var listing: PackedByteArray = found[0]
+	if listing.is_empty() or not _is_signed(listing, found[1]):
 		return false
 	var parsed: Variant = JSON.parse_string(listing.get_string_from_utf8())
 	if not parsed is Dictionary:
@@ -74,10 +79,10 @@ func pending_bytes(ids: Array) -> int:
 func need(ids: Array) -> bool:
 	if is_local():
 		return true
+	var mounts: Array[Callable] = []
 	for id in ids:
-		if not await _mount(id):
-			return false
-	return true
+		mounts.append(_mount.bind(id))
+	return not (await Together.results(get_tree(), mounts)).has(false)
 
 
 # The bytes stored under their own SHA-256, or nothing if they cannot be fetched or do not match.
@@ -134,7 +139,7 @@ func _stored(id: String, entry: Dictionary) -> String:
 	var path := "%s/%s.pck" % [store, entry["sha256"]]
 	if FileAccess.file_exists(path) and FileAccess.get_sha256(path) == entry["sha256"]:
 		return path
-	var report := func(received: int, _total: int):
+	var report := func(received: int):
 		download_progress.emit(id, received, int(entry["size"]))
 	var bytes := await _fetched("%s.pck" % entry["sha256"], entry["sha256"], report)
 	download_finished.emit(id)

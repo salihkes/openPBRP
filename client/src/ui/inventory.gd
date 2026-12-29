@@ -23,11 +23,14 @@ const FILTERS := {
 	"neck": "Neck", "chest": "Clothing", "outerwear": "Outerwear", "decoration": "Awards",
 }
 const STATUS_HEIGHT := 36.0
+const SEARCH_WIDTH := 142.0
 const TILE_PADDING := 5
 const TOO_MANY := "You can wear %d things at most. Take one off first."
 const NOTHING := "There is nothing here yet."
 const NOTHING_WORN := "You have no items equipped."
 const LOADING_FLAGS := "Loading the flags…"
+const NO_MORPHS := "No matching morphs."
+const MORPH_HINT := "Choose a morph to wear it."
 const NO_FLAGS := "Can't load the flags. Choose Flags to try again."
 const HINTS := {
 	"items": "Choose to wear; choose again to take off.",
@@ -46,6 +49,9 @@ var _tabs := {}
 var _grid: GridContainer
 var _grid_scroll: ScrollContainer
 var _page_label: Label
+var _search := LineEdit.new()
+# Whether this server offers drawn balls to choose from rather than flags.
+var _has_morphs := Packs.catalog().has("morphs")
 var _filter := OptionButton.new()
 var _filter_key := ALL_ITEMS
 var _previous: BaseButton
@@ -57,6 +63,8 @@ var _pictures := {}
 func _init(painter: Node) -> void:
 	theme_type_variation = "InventoryPanel"
 	mouse_filter = MOUSE_FILTER_STOP
+	if _has_morphs:
+		_tab = "flags"
 	_painter = painter
 	_painter.painted.connect(_on_painted)
 	var column := VBoxContainer.new()
@@ -111,7 +119,10 @@ func _tab_row() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	for pair in TABS:
-		var tab := UiTheme.button(pair[1], select_tab.bind(pair[0]), UiTheme.TOUCH)
+		if _has_morphs and pair[0] == "items" and Catalog.items().is_empty():
+			continue
+		var title: String = "Morphs" if _has_morphs and pair[0] == "flags" else pair[1]
+		var tab := UiTheme.button(title, select_tab.bind(pair[0]), UiTheme.TOUCH)
 		tab.name = pair[1]
 		tab.theme_type_variation = "TabButton"
 		tab.toggle_mode = true
@@ -148,6 +159,11 @@ func _pagination() -> Control:
 		_filter.add_item(label)
 	_filter.item_selected.connect(_filter_items)
 	row.add_child(_filter)
+	_search.placeholder_text = "Find a morph"
+	_search.clear_button_enabled = true
+	_search.custom_minimum_size = Vector2(SEARCH_WIDTH, UiTheme.TOUCH)
+	_search.text_changed.connect(_search_flags.unbind(1))
+	row.add_child(_search)
 	_previous = UiTheme.round_button("up", "Previous page", _turn_page.bind(-1))
 	_previous.name = "Previous"
 	row.add_child(_previous)
@@ -157,6 +173,11 @@ func _pagination() -> Control:
 	_next.name = "Next"
 	row.add_child(_next)
 	return row
+
+
+func _search_flags() -> void:
+	_page = 0
+	_rebuild()
 
 
 func _filter_items(index: int) -> void:
@@ -173,10 +194,15 @@ func _matches(id: String, item: Dictionary) -> bool:
 	return item.get("slot", "") == _filter_key
 
 
+func _is_sought(flag: Array) -> bool:
+	var query := _search.text.strip_edges().to_lower()
+	return query == "" or query in flag[0] or query in flag[1].to_lower()
+
+
 # Every choice on the current tab, as [id, label] pairs.
 func _choices() -> Array:
 	if _tab == "flags":
-		return _flags
+		return _flags.filter(_is_sought)
 	var entries := Catalog.shapes() if _tab == "shapes" else Catalog.items()
 	var choices := []
 	for id: String in entries:
@@ -201,6 +227,7 @@ func _rebuild() -> void:
 	for tab in _tabs:
 		_tabs[tab].set_pressed_no_signal(tab == _tab)
 	_filter.visible = _tab == "items"
+	_search.visible = _tab == "flags" and _has_morphs
 	var choices := _choices()
 	var pages := _page_count(choices.size())
 	_page = mini(_page, pages - 1)
@@ -219,6 +246,8 @@ func _status_text(empty: bool) -> String:
 		return NOTHING_WORN
 	if _tab == "flags" and _flags_loading:
 		return LOADING_FLAGS
+	if _tab == "flags" and _has_morphs:
+		return NO_MORPHS if empty else MORPH_HINT
 	return NOTHING if empty else HINTS[_tab]
 
 

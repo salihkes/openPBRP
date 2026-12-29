@@ -1,0 +1,14 @@
+[
+  {
+    "id": "earth",
+    "title": "Earth",
+    "description": "Build and meet other players."
+  },
+  {
+    "id": "second",
+    "title": "Second Earth",
+    "description": "The same map with fewer places and no building.",
+    "settings": {"capacity": 50, "plugins": []},
+    "shared": ["countryball", "galaxy", "sky", "sounds", "xr", "font_*"]
+  }
+]

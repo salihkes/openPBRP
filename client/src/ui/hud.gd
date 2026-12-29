@@ -4,7 +4,7 @@ extends Control
 signal map_requested
 signal vr_requested
 signal reconnect_requested
-signal signed_out
+signal left
 
 const UiTheme := preload("res://src/ui/ui_theme.gd")
 const Looks := preload("res://src/ui/looks.gd")
@@ -202,7 +202,7 @@ func _build_dialogs() -> void:
 	_help = _add(Help.new(), "Help")
 	_help.settings_requested.connect(_open_settings)
 	_settings = _add(SettingsWindow.new(), "Settings")
-	_settings.signed_out.connect(_on_signed_out)
+	_settings.left.connect(_on_left)
 	_settings.sign_out_failed.connect(_on_sign_out_failed)
 	for dialog in [_help, _settings]:
 		dialog.close_requested.connect(_close_dialogs)
@@ -334,9 +334,9 @@ func _lost_text() -> String:
 	return LOST % Identity.value("short_title")
 
 
-func _on_signed_out() -> void:
+func _on_left() -> void:
 	_close_dialogs()
-	signed_out.emit()
+	left.emit()
 
 
 func _on_sign_out_failed() -> void:

@@ -5,7 +5,7 @@ from functools import partial
 
 from aiohttp import web
 
-from server.core.state import BODY, CLIENT_IP, IS_HTTPS
+from server.core.state import BODY, CLIENT_IP, IS_HTTPS, STATE
 from server.net.callers import address_of, caller_name
 from server.net.replies import Refusal, read_body
 
@@ -46,9 +46,11 @@ class Guard:
     @web.middleware
     async def middleware(self, request, handler):
         self._identify(request)
+        endpoint = request.match_info.apps[-1][STATE]
+        path = request.path.removeprefix(endpoint.prefix)
         try:
-            self._admit(request)
-            await self._read_body(request)
+            self._admit(request, path)
+            await self._read_body(request, path)
             return await handler(request)
         except Refusal as refusal:
             return refusal.response()
@@ -77,15 +79,15 @@ class Guard:
                 request[CLIENT_IP] = caller_name(address)
                 return
 
-    def _admit(self, request):
+    def _admit(self, request, path):
         if self.moderation.is_ip_banned(request[CLIENT_IP]):
             raise Refusal(403, "This address is banned.")
-        if request.method in READ_METHODS and request.path not in SOCKET_PATHS:
+        if request.method in READ_METHODS and path not in SOCKET_PATHS:
             return
         if request.headers.get("Origin") not in self.origins:
             raise Refusal(403, "This site may not do that.")
 
-    async def _read_body(self, request):
-        route = f"{request.method} {request.path}"
+    async def _read_body(self, request, path):
+        route = f"{request.method} {path}"
         if "body" in self.rules.http.get(route, {}):
             request[BODY] = await read_body(request, partial(self.rules.check_body, route))

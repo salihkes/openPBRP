@@ -1,4 +1,4 @@
-"""Signs server/assets/manifest.json so the client can trust the list of content it downloads."""
+"""Signs a server's manifest.json so the client can trust the list of content it downloads."""
 
 import base64
 import sys
@@ -45,17 +45,18 @@ def _write_public_key(key, path):
     print(f"public key: {path}")
 
 
-def sign(root):
-    """Signs the manifest under `root`; False when there is no manifest to sign."""
+def sign(root, assets=None):
+    """Signs the manifest in `assets`, or the main server's; False when there is none to sign."""
     key = _private_key(root / PRIVATE_KEY)
     _write_public_key(key, root / PUBLIC_KEY)
-    manifest = root / MANIFEST
+    manifest = assets / MANIFEST.name if assets else root / MANIFEST
     if not manifest.exists():
         print(f"no manifest at {manifest}; build the packs first")
         return False
     signature = key.sign(manifest.read_bytes(), padding.PKCS1v15(), hashes.SHA256())
-    (root / SIGNATURE).write_bytes(base64.b64encode(signature) + b"\n")
-    print(f"signed: {root / SIGNATURE}")
+    signed = manifest.with_name(SIGNATURE.name)
+    signed.write_bytes(base64.b64encode(signature) + b"\n")
+    print(f"signed: {signed}")
     return True
 
 

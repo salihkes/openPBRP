@@ -40,9 +40,9 @@ func run() -> void:
 	await _measure_first_steps()
 	await _measure_walk()
 	await _measure_travel()
-	check.ok(_packs.most_at_once <= Tiles.IN_FLIGHT_LIMIT,
-			"never more than %d downloads at once (saw %d)" % [Tiles.IN_FLIGHT_LIMIT,
-			_packs.most_at_once])
+	var most := Tiles.IN_FLIGHT_LIMIT * FILES_PER_TILE
+	check.ok(_packs.most_at_once <= most,
+			"never more than %d downloads at once (saw %d)" % [most, _packs.most_at_once])
 
 
 # From nothing to standing at the spawn point.

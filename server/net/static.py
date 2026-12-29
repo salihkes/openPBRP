@@ -5,6 +5,7 @@ import re
 from aiohttp import web
 
 from server.core.state import STATE
+from server.net import music
 
 INDEX = "index.html"
 MANIFEST_FILES = ("manifest.json", "manifest.sig")
@@ -29,15 +30,23 @@ CONTENT_TYPES = {
     ".ico": "image/x-icon",
     ".webmanifest": "application/manifest+json",
     ".sig": "text/plain; charset=utf-8",
+    ".mp3": "audio/mpeg",
 }
 
 
-def routes():
+def content_routes():
+    """What every server of the site offers the game: its manifest, content, flags and song."""
     return [
-        web.get("/", index),
         web.get("/assets/blobs/{name}", blob),
         web.get("/assets/flags/{name}", flag),
+        web.get(f"/assets/{music.FILE}", song),
         web.get("/assets/{name}", manifest),
+    ]
+
+
+def page_routes():
+    return [
+        web.get("/", index),
         web.get("/{path:.+}", web_file),
     ]
 
@@ -62,6 +71,10 @@ def _inside(root, relative):
     except OSError:
         return None
     return path if inside and path.is_file() else None
+
+
+async def to_front_page(_request):
+    raise web.HTTPFound(location="/")
 
 
 async def index(request):
@@ -90,7 +103,7 @@ async def blob(request):
     name = request.match_info["name"]
     if not BLOB_NAME.fullmatch(name):
         raise web.HTTPNotFound()
-    path = _inside(request.app[STATE].folders.assets / "blobs", name)
+    path = _inside(request.app[STATE].blobs, name)
     if path is None:
         raise web.HTTPNotFound()
     return _file(path, FOREVER)
@@ -102,6 +115,18 @@ async def flag(request):
     if found is None or not name.endswith(FLAG_SUFFIX):
         raise web.HTTPNotFound()
     path, sha = found
+    return _file(path, _caching_of(request, sha))
+
+
+async def song(request):
+    state = request.app[STATE]
+    if not state.music:
+        raise web.HTTPNotFound()
+    return _file(state.folders.assets / music.FILE, _caching_of(request, state.music))
+
+
+def _caching_of(request, sha):
+    """A request that names the version it wants may keep the reply for good."""
     version = request.query.get("v", "")
     pinned = len(version) >= SHORTEST_VERSION and sha.startswith(version)
-    return _file(path, FOREVER if pinned else REVALIDATE)
+    return FOREVER if pinned else REVALIDATE

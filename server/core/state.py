@@ -1,6 +1,6 @@
 """What every request handler shares: the settings, the contract and the running services."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from aiohttp import web
@@ -8,8 +8,11 @@ from aiohttp import web
 
 @dataclass
 class State:
+    """One server of the site; `prefix` starts its addresses and is empty for the main one."""
+
     config: dict
     folders: Any
+    prefix: str
     contract: Any
     accounts: Any
     sessions: Any
@@ -21,7 +24,14 @@ class State:
     world: Any
     plugins: Any
     page_build: Any
+    blobs: Any
+    # The SHA-256 of the song played while this server's world loads, or an empty string.
+    music: str
     seats: dict
+    title: str = ""
+    description: str = ""
+    # Every server of the site, this one included, the main one first.
+    site: list = field(default_factory=list)
 
 
 STATE = web.AppKey("state", State)

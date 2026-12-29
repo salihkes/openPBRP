@@ -7,134 +7,100 @@ import logging
 from aiohttp import web
 
 from server.accounts import api
-from server.accounts.database import open_database
-from server.accounts.moderation import Moderation
-from server.accounts.passwords import Passwords
-from server.accounts.recovery import RecoveryCodes
-from server.accounts.session_store import Sessions
-from server.accounts.store import Accounts
 from server.core import config
-from server.core.checker import Invalid
-from server.core.contract import Contract
-from server.core.limits import Limiter
 from server.core.paths import Folders
-from server.core.state import STATE, State
+from server.core.state import STATE
 from server.net import plugin_pages, site, sockets, static
-from server.net.flags import Flags
 from server.net.guard import Guard
-from server.net.page_build import PageBuild
-from server.net.seats import Seats
-from server.world.catalog import Catalog
 from server.world.plugin_host import PluginError
-from server.world.plugins import Plugins
-from server.world.world import World
+from server.worlds import open_site
 
 LOG = logging.getLogger("server")
 UPKEEP_SECONDS = 30
-FLAGS_FOLDER = "flags"
+# A second address of the front page, for links that name it.
+OTHER_ENTRANCE = "/play"
 
 
 def build(settings, folders):
     """The whole application, ready to run; tests build it on temporary folders."""
-    state = _state(settings, folders)
-    guard = Guard(settings, state.contract, state.moderation)
+    main_server, *further = open_site(settings, folders)
+    guard = Guard(settings, main_server.contract, main_server.moderation)
     app = web.Application(
         middlewares=[guard.middleware],
-        client_max_size=state.contract.limits["request_bytes"],
+        client_max_size=main_server.contract.limits["request_bytes"],
     )
-    app[STATE] = state
     app.on_response_prepare.append(guard.harden)
     app.cleanup_ctx.append(_background)
     app.on_shutdown.append(_shutdown)
-    app.router.add_get("/ws", sockets.play)
-    app.router.add_get("/observe", sockets.observe)
-    app.add_routes(api.routes() + site.routes() + plugin_pages.routes() + static.routes())
+    for state in further:
+        app.add_subapp(state.prefix, _further(state))
+    _answer(app, main_server)
+    app.router.add_get(OTHER_ENTRANCE, static.to_front_page)
+    app.add_routes(static.page_routes())
     return app
 
 
-def _state(settings, folders):
-    rules = Contract(folders.contract)
-    _refuse_unfit_map(rules, settings)
-    db = open_database(folders.data)
-    accounts, moderation = Accounts(db), Moderation(db)
-    flags = Flags(folders.assets / FLAGS_FOLDER, rules.types["key"]["pattern"])
-    catalog = Catalog(folders.assets, rules, settings["default_flag"])
-    world = World(settings, rules, accounts, moderation, catalog, flags)
-    world.plugins = _plugins(world, folders)
-    return State(
-        config=settings,
-        folders=folders,
-        contract=rules,
-        accounts=accounts,
-        sessions=Sessions(db),
-        recovery=RecoveryCodes(db),
-        moderation=moderation,
-        passwords=Passwords(settings["argon2"]),
-        limits={name: Limiter(*limit) for name, limit in settings["rate_limits"].items()},
-        flags=flags,
-        world=world,
-        plugins=world.plugins,
-        page_build=PageBuild(folders.web),
-        seats={
-            "players": Seats(settings["sockets_per_ip"]),
-            "observers": Seats(settings["observers_per_ip"]),
-        },
-    )
+def _further(state):
+    """A server beside the main one: the same addresses under its own prefix, without the page."""
+    app = web.Application()
+    _answer(app, state)
+    app.router.add_get("/", static.to_front_page)
+    return app
 
 
-def _refuse_unfit_map(rules, settings):
-    """Stops the start when the map's name, which every player is sent, is not a key."""
-    try:
-        rules.check("key", settings["body"], "body")
-    except Invalid as error:
-        raise SystemExit(f"settings: {error}") from error
-
-
-def _plugins(world, folders):
-    """The enabled plugins; one that is unfit to run stops the server before it starts."""
-    try:
-        return Plugins(world, folders)
-    except PluginError as error:
-        world.accounts.db.close()
-        raise SystemExit(str(error)) from error
+def _answer(app, state):
+    app[STATE] = state
+    app.router.add_get("/ws", sockets.play)
+    app.router.add_get("/observe", sockets.observe)
+    for module in (api, site, plugin_pages):
+        app.add_routes(module.routes())
+    app.add_routes(static.content_routes())
 
 
 async def _background(app):
-    """Runs the world, the plugins and the upkeep for as long as the application lives."""
-    state = app[STATE]
-    tasks = [asyncio.create_task(state.world.run()), asyncio.create_task(_upkeep(state))]
+    """Runs the worlds, their plugins and the upkeep for as long as the application lives."""
+    servers = app[STATE].site
+    tasks = [asyncio.create_task(state.world.run()) for state in servers]
+    tasks.append(asyncio.create_task(_upkeep(servers)))
     try:
-        await state.plugins.start()
+        for state in servers:
+            state.flags.listing()
+            await state.plugins.start()
         yield
     except PluginError as error:
         raise SystemExit(str(error)) from error
     finally:
-        await _wind_down(state, tasks)
+        await _wind_down(servers, tasks)
 
 
-async def _wind_down(state, tasks):
+async def _wind_down(servers, tasks):
     """Stops the plugins while the database is still open, then closes it."""
-    await state.plugins.stop()
+    for state in reversed(servers):
+        await state.plugins.stop()
     for task in tasks:
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await task
-    state.world.save_positions()
-    state.accounts.db.close()
+    for state in servers:
+        state.world.save_positions()
+    servers[0].accounts.db.close()
 
 
 async def _shutdown(app):
-    app[STATE].world.close()
+    for state in app[STATE].site:
+        state.world.close()
 
 
-async def _upkeep(state):
+async def _upkeep(servers):
+    main_server = servers[0]
     while True:
         await asyncio.sleep(UPKEEP_SECONDS)
-        state.world.save_positions()
-        state.world.refresh_accounts()
-        state.sessions.prune()
-        state.moderation.prune()
-        for limiter in state.limits.values():
+        for state in servers:
+            state.world.save_positions()
+            state.world.refresh_accounts()
+        main_server.sessions.prune()
+        main_server.moderation.prune()
+        for limiter in main_server.limits.values():
             limiter.prune()
 
 

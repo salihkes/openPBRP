@@ -6,15 +6,17 @@ signal socket_closed(code: int, reason: String)
 
 const UNREACHABLE := {"code": 0, "data": {}}
 
+var servers := []
+var path := ""
 var replies := {}
 var calls := []
 var sent := []
 
 
-func api(path: String, body: Variant = null) -> Dictionary:
-	calls.append([path, body])
+func api(target: String, body: Variant = null) -> Dictionary:
+	calls.append([target, body])
 	await get_tree().process_frame
-	var reply: Variant = replies.get(path, UNREACHABLE)
+	var reply: Variant = replies.get(target, UNREACHABLE)
 	return reply.call(body) if reply is Callable else reply
 
 

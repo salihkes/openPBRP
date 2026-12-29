@@ -15,6 +15,11 @@ const AXES: Array[Basis] = [
 ]
 
 
+# The first level of a face's quadtree whose cells are at most this many metres across.
+static func level_for(radius: float, metres: float) -> int:
+	return maxi(0, ceili(log(radius * PI * 0.5 / metres) / log(2.0)))
+
+
 static func direction(face: int, u: float, v: float) -> Vector3:
 	var a := tan((u * 2.0 - 1.0) * QUARTER)
 	var b := tan((v * 2.0 - 1.0) * QUARTER)

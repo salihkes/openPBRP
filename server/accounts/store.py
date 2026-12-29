@@ -11,7 +11,10 @@ RESERVED_NAMES = frozenset((
 
 
 class Accounts:
-    def __init__(self, db, clock=time.time):
+    """`world` names the server whose looks and positions these are; the main one's is empty."""
+
+    def __init__(self, db, clock=time.time, world=""):
+        self.world = world
         self.db = db
         self.clock = clock
 
@@ -31,7 +34,18 @@ class Accounts:
         return self.db.execute("SELECT * FROM accounts WHERE name = ?", (name,)).fetchone()
 
     def by_id(self, account_id):
-        return self.db.execute("SELECT * FROM accounts WHERE id = ?", (account_id,)).fetchone()
+        account = self.db.execute("SELECT * FROM accounts WHERE id = ?", (account_id,)).fetchone()
+        if account is None or not self.world:
+            return account
+        return {**dict(account), **self._profile(account_id)}
+
+    def _profile(self, account_id):
+        """The look and position kept for this world; both are None before the first visit."""
+        profile = self.db.execute(
+            "SELECT look, position FROM world_profiles WHERE world = ? AND account_id = ?",
+            (self.world, account_id),
+        ).fetchone()
+        return dict(profile) if profile else {"look": None, "position": None}
 
     def everyone(self):
         return self.db.execute("SELECT * FROM accounts ORDER BY id").fetchall()
@@ -50,11 +64,21 @@ class Accounts:
         self._write("UPDATE accounts SET muted_until = ? WHERE id = ?", (until, account_id))
 
     def save_look(self, account_id, look):
-        self._write("UPDATE accounts SET look = ? WHERE id = ?", (json.dumps(look), account_id))
+        self._save_profile(account_id, "look", look)
 
     def save_position(self, account_id, position, yaw):
-        spot = json.dumps([*position, yaw])
-        self._write("UPDATE accounts SET position = ? WHERE id = ?", (spot, account_id))
+        self._save_profile(account_id, "position", [*position, yaw])
+
+    def _save_profile(self, account_id, column, value):
+        text = json.dumps(value)
+        if not self.world:
+            self._write(f"UPDATE accounts SET {column} = ? WHERE id = ?", (text, account_id))
+            return
+        self._write(
+            f"INSERT INTO world_profiles (world, account_id, {column}) VALUES (?, ?, ?) "
+            f"ON CONFLICT (world, account_id) DO UPDATE SET {column} = excluded.{column}",
+            (self.world, account_id, text),
+        )
 
     def _write(self, statement, values):
         with self.db:

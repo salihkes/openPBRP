@@ -1,6 +1,7 @@
 // Snow and rainwater lying on whatever stands on the planet, drawn over any material.
 
 #include "res://src/sky/display.gdshaderinc"
+#include "res://src/weather/roof_map.gdshaderinc"
 // OVERLAY_LITE, defined before this file, leaves out the pools, the sheen and the rings.
 #ifndef OVERLAY_LITE
 #include "res://src/weather/rain_rings.gdshaderinc"
@@ -23,13 +24,6 @@ uniform float ring_time = 0.0;
 // it in full to a surface that is mostly see-through.
 uniform float haze = 0.0;
 uniform vec3 haze_color = vec3(0.0);
-// The highest solid height above roof_origin over a square roof_span metres wide; 0 for no map.
-uniform highp sampler2D roofs : filter_nearest, repeat_disable;
-uniform vec3 roof_origin;
-uniform vec3 roof_east = vec3(1.0, 0.0, 0.0);
-uniform vec3 roof_north = vec3(0.0, 0.0, 1.0);
-uniform vec3 roof_up = vec3(0.0, 1.0, 0.0);
-uniform float roof_span = 0.0;
 
 varying vec3 world_position;
 varying vec3 world_normal;
@@ -64,17 +58,15 @@ float hollows(vec3 p) {
 
 // 1 where the map's cell has no roof well above a height, else 0.
 float cell_open(ivec2 cell, float height) {
-	ivec2 last = textureSize(roofs, 0) - 1;
-	float roof = texelFetch(roofs, clamp(cell, ivec2(0), last), 0).r;
-	return 1.0 - smoothstep(0.8, 1.8, roof - height);
+	return 1.0 - smoothstep(0.8, 1.8, roof_height(cell) - height);
 }
 
 // 1 under open sky, 0 under a roof, blended between the map's cells.
 float open_sky(vec3 p, vec3 normal) {
 	vec3 from = p - roof_origin;
 	vec3 aside = from + (normal - roof_up * dot(normal, roof_up)) * WALL_LOOKOUT;
-	vec2 at = vec2(dot(aside, roof_east), dot(aside, roof_north)) / max(roof_span, 1.0) + 0.5;
-	if (roof_span <= 0.0 || at != clamp(at, 0.0, 1.0)) { return 1.0; }
+	vec2 at = roof_spot(aside);
+	if (!is_on_roof_map(at)) { return 1.0; }
 	vec2 spot = at * vec2(textureSize(roofs, 0)) - 0.5;
 	ivec2 cell = ivec2(floor(spot));
 	vec2 share = fract(spot);

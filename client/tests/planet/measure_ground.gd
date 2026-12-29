@@ -11,6 +11,7 @@ const EYE_HEIGHT := 1.6
 const WARM_FRAMES := 30
 const TIMED_FRAMES := 80
 const RUNS := 3
+const BODY := "res://src/planet/terrain.gdshaderinc"
 const FRAGMENT := "void fragment() {"
 const REPORT := "cost: %s, detail %.2f (%d patches), quality %d: ground shading %.3f ms dry, " \
 	+ "%.3f ms in rain on snow"
@@ -49,7 +50,8 @@ func _run() -> void:
 
 func _measure_detail(view: String, detail: float) -> void:
 	_planet.detail = detail
-	var full := _shader.code
+	var include := "#include \"%s\"" % BODY
+	var full := _shader.code.replace(include, FileAccess.get_file_as_string(BODY))
 	_shader.code = full.left(full.find(FRAGMENT)) + FRAGMENT + " ALBEDO = vec3(0.5); }"
 	var plain := await _timed(0, 0.0, 0.0, 0.0)
 	_shader.code = full

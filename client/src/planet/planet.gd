@@ -12,10 +12,13 @@ const Frame := preload("res://src/planet/surface_frame.gd")
 const Tiles := preload("res://src/planet/tiles.gd")
 const Terrain := preload("res://src/planet/terrain.gd")
 const Water := preload("res://src/planet/water.gd")
+const Volumes := preload("res://src/planet/volumes.gd")
 const TILE_INDEX := "tiles.json"
 const WATER_LISTING := "water.json"
 const SPAWN := "Spawn"
 const NORMAL_STEP := 0.5
+# Whoever is this far above the ground stands on something else.
+const OFF_THE_GROUND := 30.0
 const EDITOR := "EditorInterface"
 
 @export var radius := 637.494: set = _set_radius
@@ -28,6 +31,8 @@ const EDITOR := "EditorInterface"
 @export var tall_peaks := false
 # Colours the seas by region: warm, polar, temperate and tropical.
 @export var regional_seas := false
+# For maps with tunnels: the ground opens where a streamed piece of rock takes its place.
+@export var has_volumes := false
 # Folder of tiles.json and water.json; empty means the folder of this planet's scene.
 @export_dir var data_folder := ""
 
@@ -38,6 +43,7 @@ var sea_radius: float:
 var _tiles: Tiles
 var _terrain: Terrain
 var _water: Water
+var _volumes: Volumes
 var _viewer := Vector3.ZERO
 var _is_open := false
 var _is_ready := false
@@ -48,6 +54,8 @@ func _ready() -> void:
 	_tiles = _add(Tiles.new(), "Tiles")
 	_water = _add(Water.new(), "Water")
 	_terrain = _add(Terrain.new(), "Terrain")
+	_volumes = _add(Volumes.new(), "Volumes")
+	_volumes.opened.connect(_on_volume_opened)
 	_water.surface_added.connect(water_surface_added.emit)
 	var folder := data_folder if data_folder != "" else scene_file_path.get_base_dir()
 	_is_open = _tiles.open(folder.path_join(TILE_INDEX))
@@ -58,6 +66,7 @@ func _ready() -> void:
 	_tiles.water = _water
 	_terrain.tiles = _tiles
 	_terrain.tall_peaks = tall_peaks
+	_terrain.has_volumes = has_volumes
 	_terrain.load_ground(folder)
 	_rescale()
 	_viewer = spawn_transform().origin
@@ -77,7 +86,31 @@ func _process(_delta: float) -> void:
 
 # Distance from the centre to the ground along a unit direction, with relief and building pads.
 func surface_radius(direction: Vector3) -> float:
+	return floor_radius(direction, INF)
+
+
+# The same for someone at a height, who may be in a passage below the outermost ground.
+func floor_radius(direction: Vector3, height: float) -> float:
+	var rock := _volumes.floor_below(direction, height)
+	if rock < INF:
+		return rock
 	return radius + _tiles.height(direction) if _is_open else radius
+
+
+# Distance from the centre to the rock over someone at a height, or INF under open sky.
+func ceiling_radius(direction: Vector3, height: float) -> float:
+	return _volumes.ceiling_above(direction, height)
+
+
+# True where rock with passages stands in for the ground's tiles.
+func has_volume_at(direction: Vector3) -> bool:
+	return _volumes.holds(direction)
+
+
+# Takes in a placed piece of rock; it replaces the tiles there once it can be stood on.
+func add_volume(volume: Node3D) -> void:
+	_terrain.paint(volume)
+	_volumes.add(volume)
 
 
 # The same before any building pad flattened it.
@@ -125,7 +158,9 @@ func spawn_transform() -> Transform3D:
 func is_surface_ready() -> bool:
 	if not _is_open or not _water.is_built():
 		return false
-	if not (_tiles.is_base_loaded() and _terrain.is_sharp_at_viewer()):
+	if not (_tiles.is_base_loaded() and _volumes.is_settled()):
+		return false
+	if not (_terrain.is_sharp_at_viewer() or _is_off_the_ground()):
 		return false
 	return _solid_checks.all(func(check: Callable) -> bool: return check.call(_viewer))
 
@@ -176,6 +211,14 @@ func set_terrain_parameter(parameter: StringName, value: Variant) -> void:
 	if _is_open:
 		_terrain.set_parameter(parameter, value)
 		terrain_parameter_changed.emit(parameter, value)
+
+
+func _is_off_the_ground() -> bool:
+	return _viewer.length() - surface_radius(_viewer.normalized()) > OFF_THE_GROUND
+
+
+func _on_volume_opened(_volume: Node3D) -> void:
+	_terrain.open_zones(_volumes.zones)
 
 
 # From the ground a step behind a direction to the ground a step ahead of it.

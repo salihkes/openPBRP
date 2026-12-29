@@ -130,6 +130,10 @@
             "moods": {"array": "key", "max": 64},
             "items": {"array": "key", "max": 1024}
           }
+        },
+        "locations": {
+          "array": {"object": {"id": "key", "title": {"str": 64, "min": 1}}},
+          "max": 64
         }
       }
     },
@@ -162,6 +166,11 @@
     "teleport": {
       "from": "server",
       "fields": {"p": "vec3", "yaw": "yaw"}
+    },
+    "open": {
+      "from": "server",
+      "about": "The player stepped on something that opens a window: inventory or help.",
+      "fields": {"window": "key"}
     },
     "pong": {
       "from": "server",

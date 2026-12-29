@@ -13,20 +13,31 @@ func _init(planet: Node3D) -> void:
 	_planet = planet
 
 
-# Distance from the centre to the bare ground along a unit direction.
-func terrain(up: Vector3) -> float:
-	return _planet.surface_radius(up)
+# Distance from the centre to the bare ground along a unit direction: the outermost, or what is
+# under someone at a height.
+func terrain(up: Vector3, height := INF) -> float:
+	return _planet.floor_radius(up, height)
+
+
+# Distance from the centre to the rock over someone at a height, or INF under open sky.
+func roof(up: Vector3, height: float) -> float:
+	return _planet.ceiling_radius(up, height)
+
+
+# True where the ground has passages through it.
+func is_hollow(up: Vector3) -> bool:
+	return _planet.has_volume_at(up)
 
 
 # Distance from the centre to the water surface, or 0.0 where the ground is dry.
-func water(up: Vector3) -> float:
+func water(up: Vector3, height := INF) -> float:
 	var level: float = _planet.water_radius(up)
-	return level if level > terrain(up) else 0.0
+	return level if level > terrain(up, height) and level < roof(up, height) else 0.0
 
 
 # The highest thing to stand on at or below top (a distance from the centre): a floor or the ground.
 func floor_below(up: Vector3, top: float) -> float:
-	var ground := terrain(up)
+	var ground := terrain(up, top)
 	if top <= ground:
 		return ground
 	var hit := ray(up * top, up * ground)
@@ -60,7 +71,7 @@ func clear_distance(from: Vector3, to: Vector3, steps: int, margin: float) -> fl
 		length = from.distance_to(hit["position"])
 	for i in range(1, steps + 1):
 		var at := from.lerp(to, float(i) / steps)
-		if at.length() < terrain(at.normalized()) + margin:
+		if at.length() < terrain(at.normalized(), at.length()) + margin:
 			return minf(length, from.distance_to(to) * float(i - 1) / steps)
 	return length
 

@@ -16,7 +16,7 @@ var _looks: Variant
 
 
 func run() -> void:
-	fewest_checks = 37
+	fewest_checks = 38
 	_hud = open("res://src/ui/hud.gd")
 	_looks = load("res://src/ui/looks.gd")
 	await settle()
@@ -30,6 +30,7 @@ func run() -> void:
 	await _wears_flags_and_shapes()
 	await _shows_other_players()
 	await close(_hud)
+	await _orders_morphs()
 
 
 # Answers as the server does: the look comes back to everyone.
@@ -159,6 +160,19 @@ func _wears_flags_and_shapes() -> void:
 	var shown := Fixtures.stand_in_under(part(_card, "Portrait"))
 	checks.same(shown.look, last_worn(), "the portrait wears the look")
 	checks.same(shown.mood, "sad", "the portrait shows the mood")
+
+
+# Morphs are listed as the catalog orders them, and flags it does not know after them.
+func _orders_morphs() -> void:
+	packs.catalog_entries["morphs"] = {"poland": {"label": "Poland"}, "france": {"label": "France"}}
+	_hud = open("res://src/ui/hud.gd")
+	_hud.show_player_card(Fixtures.ME)
+	_hud.get_node("PlayerCard").toggle_inventory()
+	await settle(4)
+	var tiles := part(_hud.get_node("PlayerCard/Inventory"), "Tiles").get_children()
+	var ids := tiles.map(func(tile: Node) -> String: return tile.name)
+	checks.same(ids.slice(0, 3), ["poland", "france", "uk"], "morphs keep the catalog's order")
+	await close(_hud)
 
 
 func _shows_other_players() -> void:

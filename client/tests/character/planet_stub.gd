@@ -17,6 +17,18 @@ func surface_radius(direction: Vector3) -> float:
 	return radius + hill - basin
 
 
+func floor_radius(direction: Vector3, _height: float) -> float:
+	return surface_radius(direction)
+
+
+func ceiling_radius(_direction: Vector3, _height: float) -> float:
+	return INF
+
+
+func has_volume_at(_direction: Vector3) -> bool:
+	return false
+
+
 func water_radius(direction: Vector3) -> float:
 	return sea_radius if surface_radius(direction) < sea_radius else 0.0
 

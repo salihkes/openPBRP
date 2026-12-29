@@ -14,6 +14,8 @@
   "body": "earth",
   "radius": 637.494,
   "spawn": {"latitude": 38.9074, "longitude": 30.614, "altitude": 2.0, "scatter": 6.0, "heading": 0.0},
+  "locations": [],
+  "pads": [],
   "max_speed": 14.0,
   "default_flag": "blank",
   "plugins": [],

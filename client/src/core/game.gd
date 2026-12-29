@@ -10,6 +10,7 @@ signal chat_received(id: int, speaker: String, text: String)
 signal look_changed(id: int, look: Dictionary)
 signal notice_received(text: String, kind: String)
 signal teleported(position: Vector3, yaw: float)
+signal window_opened(window: String)
 signal plugin_received(id: String, message: String, data: Dictionary)
 
 const Build := preload("res://src/core/build.gd")
@@ -26,6 +27,8 @@ var me := {}
 var players := {}
 var catalog := {}
 var plugins := []
+# The places this server lets players go to: {id, title} each; empty where there is only home.
+var locations := []
 var body := ""
 var weather_seed := 0
 var in_world := false
@@ -48,6 +51,7 @@ func _ready() -> void:
 	Net.on("looked", _on_looked)
 	Net.on("notice", _on_notice)
 	Net.on("teleport", func(frame): teleported.emit(to_vector(frame["p"]), frame["yaw"]))
+	Net.on("open", func(frame): window_opened.emit(frame["window"]))
 	Net.on("pong", func(frame): _set_clock(frame["clock"]))
 	Net.on("plugin", func(frame): plugin_received.emit(frame["id"], frame["name"], frame["data"]))
 
@@ -128,6 +132,7 @@ func _on_welcome(frame: Dictionary) -> void:
 	weather_seed = int(frame["seed"])
 	catalog = frame["catalog"]
 	plugins = frame.get("plugins", [])
+	locations = frame["locations"]
 	for player in frame["players"]:
 		_adopt(player)
 	me = _adopt(frame["you"])

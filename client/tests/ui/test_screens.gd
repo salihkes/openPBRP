@@ -95,6 +95,29 @@ func _hud() -> void:
 	await _player_list(hud)
 	await _hud_signals(hud)
 	await close(hud)
+	await _places()
+
+
+# A server with places to go to: its home button offers them, and its pads open windows.
+func _places() -> void:
+	game.locations = [{"id": "town", "title": "Town"}, {"id": "harbour", "title": "Harbour"}]
+	var hud := open("res://src/ui/hud.gd")
+	await settle()
+	var teleport: Control = hud.get_node("Teleport")
+	checks.same(part(hud, "Home").tooltip_text, "Teleport", "the home button is named for it")
+	net.sent.clear()
+	press(hud.get_node("Toolbar"), "Home")
+	checks.ok(teleport.visible and net.sent.is_empty(), "it opens the list of places")
+	press(teleport, "harbour")
+	checks.same(net.sent.back(), ["chat", {"text": "/home harbour"}], "choosing one goes there")
+	checks.ok(not teleport.visible, "and closes the list")
+	game.window_opened.emit("help")
+	checks.ok(hud.get_node("Help").visible, "a pad can open the help window")
+	hud.get_node("Help").close.pressed.emit()
+	game.window_opened.emit("inventory")
+	checks.ok(hud.get_node("PlayerCard/Inventory").visible, "and the inventory")
+	await close(hud)
+	game.locations = []
 
 
 # The source address this machine's identity file names, or "" when it names none.
@@ -160,6 +183,7 @@ func _hud_signals(hud: Control) -> void:
 	press(hud.get_node("Toolbar"), "Map")
 	press(hud, "EnterVR")
 	press(hud.get_node("Toolbar"), "Home")
+	checks.same(part(hud, "Home").tooltip_text, "Go home", "with nowhere else to go it is home")
 	checks.same(net.sent.back(), ["chat", {"text": "/home"}], "home sends the /home command")
 	var notice: Control = hud.get_node("Notice")
 	var answer: Button = part(notice, "Answer")

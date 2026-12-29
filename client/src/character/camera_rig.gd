@@ -259,16 +259,24 @@ func _view() -> Transform3D:
 	var feet: Vector3 = _player.global_position
 	if first_person:
 		return _looking(feet + _up * EYE_HEIGHT, gaze)
-	var pivot := feet + _up * PIVOT_HEIGHT
+	var roof: float = _ground.roof(_up, feet.length() + EYE_HEIGHT)
+	var pivot := feet + _up * minf(PIVOT_HEIGHT, roof - feet.length() - GROUND_GAP)
 	var boom := pivot - gaze * _shown_distance
 	var clear: float = _ground.clear_distance(pivot, boom, SIGHT_STEPS, GROUND_GAP)
 	if clear < _shown_distance - SLACK:
-		clear = maxf(clear - WALL_GAP, CLOSEST)
+		var is_in_passage: bool = _ground.is_hollow((pivot - gaze * clear).normalized())
+		clear = maxf(clear - WALL_GAP, 0.0 if is_in_passage else CLOSEST)
 	var eye := pivot - gaze * minf(clear, _shown_distance)
-	var lowest: float = _ground.terrain(eye.normalized()) + GROUND_GAP
-	if eye.length() < lowest:
-		eye = eye.normalized() * lowest
-	return _looking(eye, gaze)
+	return _looking(_in_the_open(eye), gaze)
+
+
+# The camera's place, moved out of the ground below it and the rock above it.
+func _in_the_open(eye: Vector3) -> Vector3:
+	var up := eye.normalized()
+	var height := eye.length()
+	var lowest: float = _ground.terrain(up, height) + GROUND_GAP
+	var highest := maxf(lowest, _ground.roof(up, height) - GROUND_GAP)
+	return eye if height >= lowest and height <= highest else up * clampf(height, lowest, highest)
 
 
 # Level with the horizon where the camera stands, not where the player does.

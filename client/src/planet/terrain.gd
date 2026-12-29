@@ -4,7 +4,10 @@ extends Node3D
 
 const Cube := preload("res://src/planet/cube_sphere.gd")
 const Tiles := preload("res://src/planet/tiles.gd")
+const Volumes := preload("res://src/planet/volumes.gd")
 const SHADER := preload("res://src/planet/terrain.gdshader")
+const SHADER_WITH_VOLUMES := preload("res://src/planet/terrain_with_volumes.gdshader")
+const VOLUME_SHADER := preload("res://src/planet/volume.gdshader")
 const GRID := 32
 # The quadtree reaches this level at least, and further until a patch is this fine.
 const SHALLOWEST := 6
@@ -38,6 +41,8 @@ var detail := 1.0:
 		_is_stale = true
 # Finer distant shapes, and ground that casts shadows; set before the first update.
 var tall_peaks := false
+# Ground that opens where volumes take its place; set before the first update.
+var has_volumes := false
 var tiles: Tiles:
 	set(value):
 		tiles = value
@@ -50,6 +55,7 @@ var _patches := {}
 var _shown := {}
 var _spare: Array[MeshInstance3D] = []
 var _shared := {}
+var _rock: ShaderMaterial
 var _known := {}
 var _kept := {}
 var _wanted := {}
@@ -83,10 +89,28 @@ func load_ground(folder: String) -> void:
 # Sets a shader value on every patch, present and future.
 func set_parameter(parameter: StringName, value: Variant) -> void:
 	_shared[parameter] = value
+	if _rock != null:
+		_rock.set_shader_parameter(parameter, value)
 	for patch: MeshInstance3D in _patches.values():
 		patch.material_override.set_shader_parameter(parameter, value)
 	for patch in _spare:
 		patch.material_override.set_shader_parameter(parameter, value)
+
+
+# Paints the rock of a volume like the ground beside it.
+func paint(volume: Node3D) -> void:
+	if _rock == null:
+		_rock = _material(VOLUME_SHADER)
+	for mesh: MeshInstance3D in volume.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = _rock
+
+
+# Leaves out the tiles within these zones: directions, and cosines of angular radii.
+func open_zones(zones: PackedVector4Array) -> void:
+	var padded := zones.duplicate()
+	padded.resize(Volumes.MOST)
+	set_parameter(&"volume_zones", padded)
+	set_parameter(&"volume_count", zones.size())
 
 
 # Forgets what the index said about heights, after the relief changed.
@@ -225,15 +249,19 @@ func _new_patch(patch_key: int, face: int, level: int, x: int, y: int) -> MeshIn
 	return patch
 
 
-func _blank_patch() -> MeshInstance3D:
-	var patch := MeshInstance3D.new()
+func _material(shader: Shader) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
-	material.shader = SHADER
+	material.shader = shader
 	material.set_shader_parameter("grain_map", _grain)
 	for parameter: StringName in _shared:
 		material.set_shader_parameter(parameter, _shared[parameter])
+	return material
+
+
+func _blank_patch() -> MeshInstance3D:
+	var patch := MeshInstance3D.new()
 	patch.mesh = _mesh
-	patch.material_override = material
+	patch.material_override = _material(SHADER_WITH_VOLUMES if has_volumes else SHADER)
 	patch.cast_shadow = (
 		GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tall_peaks
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

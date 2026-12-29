@@ -22,9 +22,10 @@ const ROOF_REACH := 60.0
 const PROBE_LIFT := 0.3
 const WORLD_LAYER := 1
 
+var roofs := RoofMap.new()
+
 var _material := ShaderMaterial.new()
 var _placements: Node
-var _roofs := RoofMap.new()
 var _town := TownOverlay.new(_material)
 var _surfaces: Array[GeometryInstance3D] = []
 var _dressed := {}
@@ -35,8 +36,8 @@ var _is_showing := false
 
 
 func _ready() -> void:
-	_roofs.setup(_material)
-	add_child(_roofs)
+	roofs.setup(_material)
+	add_child(roofs)
 
 
 # The planet node; the things placed on it are the children of its Placements node, and the
@@ -72,7 +73,7 @@ func update(eye: Vector3, clock: float, wx: Dictionary, tier: int) -> void:
 	_material.set_shader_parameter("rain", wx.rain)
 	_material.set_shader_parameter("ring_time", fposmod(clock, RING_TIME_WRAP))
 	_match_fog()
-	_roofs.update(eye)
+	roofs.update(eye)
 	_town.update(eye, REACH[tier])
 	if _placements == null:
 		return
@@ -92,12 +93,12 @@ func _match_fog() -> void:
 
 func _add_piece(piece: Node3D) -> void:
 	_town.add(piece)
-	_roofs.mark_stale()
+	roofs.mark_stale()
 
 
 func _mark_stale() -> void:
 	_is_stale = true
-	_roofs.mark_stale()
+	roofs.mark_stale()
 
 
 func _is_settled() -> bool:

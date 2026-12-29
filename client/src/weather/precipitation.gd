@@ -3,6 +3,7 @@ extends Node3D
 
 const Quality := preload("res://src/sky/quality.gd")
 const Frame := preload("res://src/planet/surface_frame.gd")
+const RoofMap := preload("res://src/weather/roof_map.gd")
 const FALLING := preload("res://src/weather/precipitation.gdshader")
 const SPLASH := preload("res://src/weather/splash.gdshader")
 # Drops, flakes, blown grains and splashes drawn at full intensity for each quality tier.
@@ -13,6 +14,8 @@ const COUNTS := {
 }
 const BOX := Vector3(16.0, 12.0, 16.0)
 const BOX_FLOOR := -3.0
+# The farthest a drop falls from the viewer along the ground, corner to corner.
+const REACH := 12.0
 const SPEED_LEVELS := 8.0
 const RAIN_FALL := 7.5
 const SNOW_FALL := 1.0
@@ -30,6 +33,7 @@ var _splashes: MultiMeshInstance3D
 var _travel := Vector3.ZERO
 var _shift := {}
 var _last_eye := Vector3.INF
+var _roofs: RoofMap
 var _ground: Node3D
 var _ground_age := INF
 var _ground_point := Vector3.ZERO
@@ -39,6 +43,11 @@ var _ground_slope := Vector2.ZERO
 # The planet node, so drops stop at its ground and splashes lie on it.
 func set_ground(planet: Node3D) -> void:
 	_ground = planet
+
+
+# The map of roofs, so nothing falls beneath one.
+func set_roofs(roofs: RoofMap) -> void:
+	_roofs = roofs
 
 
 func rebuild(tier: int) -> void:
@@ -62,9 +71,11 @@ func rebuild(tier: int) -> void:
 		_drift.material_override.set_shader_parameter("drifting", true)
 
 
-# wx is the weather where the viewer stands; light holds sky_light, sun_light and
-# sun_direction; exposure is 1 under open sky and 0 under cover.
-func update(delta: float, eye: Vector3, wx: Dictionary, light: Dictionary, exposure: float) -> void:
+# wx is the weather where the viewer stands and light what _light_on_drops gives. shelter, from
+# 0 to 1, thins what falls only where the map of roofs does not reach.
+func update(delta: float, eye: Vector3, wx: Dictionary, light: Dictionary, shelter: float) -> void:
+	var is_mapped := _roofs != null and _roofs.covers(eye, REACH)
+	var exposure := 1.0 if is_mapped else 1.0 - shelter
 	var up := eye.normalized()
 	var east := Frame.east(up)
 	var frame := Basis(east, up, east.cross(up))
@@ -79,6 +90,8 @@ func update(delta: float, eye: Vector3, wx: Dictionary, light: Dictionary, expos
 		"sky_light": light.sky_light, "sun_light": light.sun_light,
 		"sun_direction": light.sun_direction,
 	}
+	if _roofs != null:
+		shared.merge(_roofs.parameters)
 	_fall(_rain, wx.rain * exposure, Vector3(wind.x, -RAIN_FALL, wind.z), delta, shared)
 	_fall(_snow, wx.snow * exposure, Vector3(wind.x, -SNOW_FALL, wind.z), delta, shared)
 	if _drift != null:
@@ -139,6 +152,9 @@ func _splash(rate: float, frame: Basis, light: Dictionary) -> void:
 	material.set_shader_parameter("reach", SPLASH_REACH)
 	material.set_shader_parameter("amount", sqrt(clampf(rate, 0.0, 1.0)))
 	material.set_shader_parameter("sky_light", light.sky_light)
+	if _roofs != null:
+		for parameter: String in _roofs.parameters:
+			material.set_shader_parameter(parameter, _roofs.parameters[parameter])
 
 
 # Fits a plane to the ground or water under the viewer, a few times a second.

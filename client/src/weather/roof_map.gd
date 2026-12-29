@@ -1,4 +1,4 @@
-# The height of the highest solid thing over each spot around the viewer, for the weather shader.
+# The height of the highest solid thing over each spot around the viewer, for the weather shaders.
 extends Node3D
 
 const Frame := preload("res://src/planet/surface_frame.gd")
@@ -10,6 +10,9 @@ const ABOVE := 80.0
 const BELOW := 40.0
 const NOTHING := -10000.0
 const WORLD_LAYER := 1
+
+# The last whole map as the shader parameters of roof_map.gdshaderinc, empty until there is one.
+var parameters := {}
 
 var _material: ShaderMaterial
 var _origin := Vector3.INF
@@ -34,6 +37,13 @@ func mark_stale() -> void:
 
 func is_drawn() -> bool:
 	return not _is_stale and _row == CELLS
+
+
+# True when the last whole map holds everything within some metres of a point.
+func covers(point: Vector3, reach: float) -> bool:
+	if parameters.is_empty():
+		return false
+	return point.distance_to(parameters.roof_origin) + reach < SPAN * 0.5
 
 
 # Metres from the height the map was drawn at up to the highest solid over the viewer's spot.
@@ -78,9 +88,9 @@ func _draw_row() -> void:
 func _publish() -> void:
 	var bytes := _heights.to_byte_array()
 	var image := Image.create_from_data(CELLS, CELLS, false, Image.FORMAT_RF, bytes)
-	_material.set_shader_parameter("roofs", ImageTexture.create_from_image(image))
-	_material.set_shader_parameter("roof_origin", _origin)
-	_material.set_shader_parameter("roof_east", _east)
-	_material.set_shader_parameter("roof_north", _north)
-	_material.set_shader_parameter("roof_up", _up)
-	_material.set_shader_parameter("roof_span", SPAN)
+	parameters = {
+		"roofs": ImageTexture.create_from_image(image), "roof_origin": _origin,
+		"roof_east": _east, "roof_north": _north, "roof_up": _up, "roof_span": SPAN,
+	}
+	for parameter: String in parameters:
+		_material.set_shader_parameter(parameter, parameters[parameter])

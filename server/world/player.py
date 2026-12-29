@@ -27,6 +27,7 @@ class Player:
         self.state = 0
         self.moved = False
         self.unsaved = False
+        self.pad = None
         self.trail = deque([(now, position)])
         self.moves = Window(limits["moves_per_second"] * MOVE_BURST_SECONDS, MOVE_BURST_SECONDS)
         self.chats = Window(limits["chat_per_10_seconds"], CHAT_SPAN_SECONDS)

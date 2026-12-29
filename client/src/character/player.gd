@@ -210,14 +210,15 @@ func _swim(intent: Dictionary, delta: float) -> void:
 	_running = intent["run"] and not wish.is_zero_approx()
 	var pace := SWIM_SPEED * (FAST_SWIM if intent["run"] else 1.0)
 	var weight := 1.0 - exp(-SWIM_RESPONSE * delta)
-	var depth: float = _ground.water(up) - radius - BODY_HEIGHT * 0.5
+	var depth: float = _ground.water(up, radius) - radius - BODY_HEIGHT * 0.5
 	_velocity = _velocity.slide(up).lerp(wish * pace, weight)
 	_rise = lerpf(_rise, _swim_rise(float(intent["jump"]) - float(intent["dive"]), depth), weight)
 	var new_up := _slide(global_position, up, _velocity * delta).normalized()
 	_carry(up, new_up)
 	_on_floor = false
 	var bed: float = _ground.floor_below(new_up, radius + STEP_UP)
-	global_position = new_up * maxf(radius + _rise * delta, bed)
+	var roof: float = _ground.roof(new_up, radius + BODY_HEIGHT * 0.5)
+	global_position = new_up * maxf(minf(radius + _rise * delta, roof - BODY_HEIGHT), bed)
 
 
 # Rising slows to a stop at the surface; an idle swimmer settles partly out of the water.
@@ -233,11 +234,11 @@ func _swim_rise(axis: float, depth: float) -> float:
 
 # Deep enough to float in, and the ball is far enough under to be afloat.
 func _is_deep(up: Vector3, radius: float) -> bool:
-	var level: float = _ground.water(up)
+	var level: float = _ground.water(up, radius)
 	if level == 0.0:
 		return false
 	var under := level - radius - BODY_HEIGHT * 0.5
-	var depth: float = level - _ground.terrain(up)
+	var depth: float = level - _ground.terrain(up, radius)
 	return under > -BODY_HEIGHT * SWIM_START and depth > BODY_HEIGHT * SWIM_DEPTH
 
 
@@ -261,7 +262,18 @@ func _slide(from: Vector3, up: Vector3, travel: Vector3) -> Vector3:
 		if excess <= 0.0:
 			break
 		travel += wall[1] * excess
-	return from + travel
+	return from if _is_too_low(from, from + travel) else from + travel
+
+
+# True where a passage closes without a wall: its floor rises, or its roof comes down.
+func _is_too_low(from: Vector3, to: Vector3) -> bool:
+	var up := to.normalized()
+	if from.is_equal_approx(to) or not _ground.is_hollow(up):
+		return false
+	var feet := from.length()
+	var middle := feet + BODY_HEIGHT * 0.5
+	var step: float = _ground.floor_below(up, middle)
+	return step > feet + STEP_UP or maxf(step, feet) + BODY_HEIGHT > _ground.roof(up, middle)
 
 
 # [room left before the ball touches, the wall's outward normal] for the wall leaving least room.
@@ -348,10 +360,13 @@ func _animate(before: Vector3, delta: float) -> void:
 
 
 func _seated(up: Vector3, radius: float) -> float:
-	var ground: float = _ground.terrain(up)
+	var ground: float = _ground.terrain(up, radius)
+	var roof: float = _ground.roof(up, ground)
+	if roof < INF:
+		return clampf(radius, ground, maxf(ground, roof - BODY_HEIGHT))
 	if radius >= ground and radius <= ground + HIGHEST_START:
 		return radius
-	return maxf(ground, _ground.water(up) - BODY_HEIGHT * (0.5 + FLOAT_DEPTH))
+	return maxf(ground, _ground.water(up, radius) - BODY_HEIGHT * (0.5 + FLOAT_DEPTH))
 
 
 func _on_chat(id: Variant, _speaker: Variant, text: Variant) -> void:

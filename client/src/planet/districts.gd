@@ -7,7 +7,7 @@ signal piece_placed(piece: Node3D)
 
 const JsonFile := preload("res://src/core/json_file.gd")
 const Budget := preload("res://src/core/frame_budget.gd")
-# Marks a piece that is wholly indoors, for the weather to leave alone.
+# Marks a piece for the weather to leave alone: indoors, or ground that takes it by itself.
 const META_EXPOSED := &"weather"
 const INDEX := "districts.json"
 const PACKS := "/root/Packs"
@@ -22,6 +22,8 @@ const HYSTERESIS := 1.1
 # Runs after the ground's own scripts, which so get first use of the shared frame allowance.
 const AFTER_GROUND := 1
 const SOLID := "solid"
+# Rock with a passage through it, solid too but in sight from farther off.
+const GROUND := "ground"
 const ROOMS := "rooms"
 
 # Farther than this a building shows its simplified outside. Nothing is given up, only hidden.
@@ -143,6 +145,8 @@ func _district(entry: Dictionary, folder: String) -> District:
 		district.mid = _piece(entry["mid"], entry, "mid")
 	if entry.has("solid"):
 		district.solid = _piece(entry["solid"], entry, SOLID)
+	if entry.has("ground"):
+		district.solid = _piece(entry["ground"], entry, GROUND)
 	for part: Dictionary in entry["near"]:
 		district.near.append(_piece(part, entry, "near"))
 	for part: Dictionary in entry["rooms"]:
@@ -183,7 +187,7 @@ func _reassess(viewer: Vector3) -> void:
 	for district in _districts:
 		_approach(district)
 	for piece in _pieces:
-		piece.is_underfoot = piece.kind == SOLID and piece.gap < FOOTING
+		piece.is_underfoot = piece.kind in [SOLID, GROUND] and piece.gap < FOOTING
 		if piece.node != null:
 			continue
 		if not _is_in_reach(piece):
@@ -270,9 +274,11 @@ func _load(piece: Piece) -> void:
 		return
 	piece.node = scene.instantiate()
 	piece.node.visible = false
-	if piece.kind == ROOMS:
+	if piece.kind in [ROOMS, GROUND]:
 		piece.node.set_meta(META_EXPOSED, false)
 	add_child(piece.node, false, Node.INTERNAL_MODE_BACK)
+	if piece.kind == GROUND:
+		_planet.add_volume(piece.node)
 	piece_placed.emit(piece.node)
 	for district in _districts:
 		_show(district)

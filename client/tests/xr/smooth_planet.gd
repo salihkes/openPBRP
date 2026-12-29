@@ -8,6 +8,18 @@ func surface_radius(_direction: Vector3) -> float:
 	return RADIUS
 
 
+func floor_radius(direction: Vector3, _height: float) -> float:
+	return surface_radius(direction)
+
+
+func ceiling_radius(_direction: Vector3, _height: float) -> float:
+	return INF
+
+
+func has_volume_at(_direction: Vector3) -> bool:
+	return false
+
+
 func water_radius(_direction: Vector3) -> float:
 	return 0.0
 

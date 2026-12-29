@@ -7,6 +7,10 @@ const SlowPacks := preload("res://tests/planet/slow_packs.gd")
 const FrameProbe := preload("res://tests/planet/frame_probe.gd")
 const EARTH := "res://content/earth/earth.tscn"
 const EYE_HEIGHT := 1.6
+const TOWER_HEIGHT := 60.0
+# Too few for the ground to arrive in.
+const FRAMES_TO_NOTICE := 3
+const UNVISITED := [-33.9, 150.5]
 const RUN_SPEED := 8.0
 const FRAME := 1.0 / 60.0
 const RUN_FRAMES := 1800
@@ -26,7 +30,7 @@ var _probe: FrameProbe
 
 
 func run() -> void:
-	at_least = 6
+	at_least = 8
 	_probe = FrameProbe.new()
 	root.add_child(_probe)
 	root.get_node("Packs").free()
@@ -38,6 +42,7 @@ func run() -> void:
 	_tiles = _planet.get_node("Tiles")
 	check.ok(not _tiles.is_local(), "the test streams through the stand-in network")
 	await _measure_first_steps()
+	await _check_tower()
 	await _measure_walk()
 	await _measure_travel()
 	var most := Tiles.IN_FLIGHT_LIMIT * FILES_PER_TILE
@@ -64,6 +69,23 @@ func _measure_first_steps() -> void:
 			% [frames, _packs.blobs_served, _packs.bytes_served, _probe.summary()])
 	check.ok(base_bytes > 0 and base_bytes < MOST_FIRST_BYTES,
 			"the first download stays small (%d bytes)" % base_bytes)
+
+
+# High above ground that has not come yet there is nothing to wait for; on it there is.
+func _check_tower() -> void:
+	var up := Frame.direction(UNVISITED[0], UNVISITED[1])
+	var ground: float = _planet.surface_radius(up)
+	_planet.set_viewer(up * (ground + TOWER_HEIGHT))
+	await _frames(FRAMES_TO_NOTICE)
+	check.ok(_planet.is_surface_ready(), "up on a tower the ground below may still be blurry")
+	_planet.set_viewer(up * (ground + EYE_HEIGHT))
+	await _frames(FRAMES_TO_NOTICE)
+	check.ok(not _planet.is_surface_ready(), "down on the ground it may not")
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		await _frame()
 
 
 # Runs east along the ground from spawn, as a player would.

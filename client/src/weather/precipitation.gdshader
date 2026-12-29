@@ -4,10 +4,18 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled,
 	skip_vertex_transform, fog_disabled, shadows_disabled;
 
 #include "res://src/sky/display.gdshaderinc"
+#include "res://src/weather/roof_map.gdshaderinc"
 
 const float SPEED_LEVELS = 8.0;
 // With far fewer drops than a desktop storm, each streak is drawn a little brighter.
-const float RAIN_GAIN = 1.6;
+const float RAIN_GAIN = 2.0;
+// The least sky light on a raindrop, so rain is still seen at night.
+const float RAIN_MIN_LIGHT = 0.08;
+// The thinnest a streak is drawn: in pixels, and as a share of the view's height.
+const float RAIN_MIN_PIXELS = 2.2;
+const float RAIN_MIN_SHARE = 0.0031;
+// How wide an arc ahead, in radians, takes the drops whose own place is under a roof.
+const float VIEW_ARC = 1.9;
 
 uniform bool flakes = false;
 // Blowing snow: grains that hop along the ground in the wind instead of falling.
@@ -56,6 +64,12 @@ vec3 air_gust(vec3 point, float t) {
 		0.66 * wave.z + 0.34 * eddy.x);
 }
 
+// One box width aside, somewhere in the arc around a direction of the frame.
+vec3 next_box(vec3 ahead, float share) {
+	float bearing = atan(ahead.z, ahead.x) + (share - 0.5) * VIEW_ARC;
+	return vec3(round(cos(bearing)), 0.0, round(sin(bearing))) * box;
+}
+
 void vertex() {
 	uint state = uint(INSTANCE_ID) * 2654435761u + 977u;
 	float size = random_value(state);
@@ -70,6 +84,11 @@ void vertex() {
 		seed + wind_shift * drift_rate - vec3(0.0, fall_shift * fall_rate, 0.0) - travel);
 	vec3 local = vec3((cell.x - 0.5) * box.x, box_floor + cell.y * box.y, (cell.z - 0.5) * box.z);
 	vec3 world = origin + frame * local;
+	bool is_covered = is_roofed(world, 0.0);
+	if (is_covered) {
+		world += frame * next_box(-INV_VIEW_MATRIX[2].xyz * frame, roll);
+		is_covered = is_roofed(world, 0.0) || !is_on_roof_map(roof_spot(world - roof_origin));
+	}
 
 	vec3 air = air_gust(world, TIME);
 	float tumble = TIME * (2.6 + size * 3.7 + 1.7 * roll) + roll * TAU;
@@ -97,7 +116,8 @@ void vertex() {
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	float range = length(center);
 	bool above_ground = dot(ground.xyz, world) > ground.w;
-	if (shown > 0.5 && above_ground && center.z < -0.4 && range < 40.0) {
+	bool in_view = center.z < -0.4 && range < 40.0;
+	if (shown > 0.5 && in_view && above_ground && !is_covered) {
 		vec2 path = axis.xy - center.xy * axis.z / center.z;
 		float projected = length(path);
 		vec2 along = projected > 0.001 ? path / projected : vec2(0.0, -1.0);
@@ -121,11 +141,12 @@ void vertex() {
 			offset = across * q.x * optical + along * q.y * (optical + trail);
 		} else {
 			float diameter = 0.001 * mix(0.52, mix(1.45, 4.15, amount), size * size);
-			float width = max(pixel * 2.2, diameter * 2.03);
+			float thinnest = pixel * max(RAIN_MIN_PIXELS, VIEWPORT_SIZE.y * RAIN_MIN_SHARE);
+			float width = max(thinnest, diameter * 2.03);
 			float length_m = (0.012 + 0.006 * roll) * projected * speed;
 			float streak = clamp(length_m, width, max(width, pixel * VIEWPORT_SIZE.y * 0.034));
 			offset = across * q.x * width + along * q.y * streak;
-			opacity *= clamp(3.83 * diameter / width, 0.30, 0.70) * (0.83 + 0.16 * flicker);
+			opacity *= clamp(3.83 * diameter / width, 0.55, 0.90) * (0.83 + 0.16 * flicker);
 			glint = smoothstep(0.61, 1.0, pitch);
 		}
 		VERTEX = center + vec3(offset, 0.0);
@@ -138,6 +159,7 @@ void fragment() {
 	float mask;
 	vec3 color;
 	float phase;
+	float ambient = sky_light;
 	if (flakes) {
 		vec2 uv = mat2(vec2(cos(grain.y), sin(grain.y)), vec2(-sin(grain.y), cos(grain.y))) * q;
 		float a = length(uv * vec2(1.13, 1.03) + vec2(0.14, -0.09)) - 0.65;
@@ -151,9 +173,10 @@ void fragment() {
 		float radial = abs(q.x) / max(0.01, taper);
 		mask = (1.0 - smoothstep(0.09, 1.0, radial)) * taper * (0.77 + 0.23 * q.y);
 		color = vec3(0.56, 0.66, 0.71) * RAIN_GAIN * (0.83 + 0.33 * smoothstep(0.60, 0.94, q.y));
+		ambient = max(sky_light, RAIN_MIN_LIGHT);
 		phase = 0.48 + 3.1 * pow(forward, 5.0) + glint * 0.26;
 	}
 	ALPHA = mask * opacity;
 	if (ALPHA < 0.002) { discard; }
-	ALBEDO = to_display(color * (sky_light * (1.0 + glint * 0.43) + sun_light * phase / PI));
+	ALBEDO = to_display(color * (ambient * (1.0 + glint * 0.43) + sun_light * phase / PI));
 }

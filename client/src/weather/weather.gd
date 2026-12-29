@@ -93,6 +93,7 @@ func set_viewer(node: Node3D) -> void:
 func set_ground(planet: Node3D) -> void:
 	_precipitation.set_ground(planet)
 	_overlay.set_ground(planet)
+	_precipitation.set_roofs(_overlay.roofs)
 
 
 func advance(clock: float) -> void:
@@ -109,7 +110,7 @@ func advance(clock: float) -> void:
 	_roof.update(delta, eye)
 	shelter = _roof.cover
 	var light := _light_on_drops(eye.normalized(), clock)
-	_precipitation.update(delta, eye, here, light, 1.0 - shelter)
+	_precipitation.update(delta, eye, here, light, shelter)
 	_thunder.update(delta, clock, eye, here, light.daylight)
 	_ambience.update(delta, here, shelter)
 	_overlay.update(eye, clock, here, _tier)

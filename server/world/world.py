@@ -9,9 +9,9 @@ from server.accounts.moderation import ban_text
 from server.core import contract
 from server.world import commands
 from server.world.chat_text import clean_text
+from server.world.places import Pad, Place
 from server.world.player import Player
 from server.world.seed import stored_seed
-from server.world.sphere import scattered, surface_point
 
 TICK_SECONDS = 0.1
 DEPTH_BELOW = 150.0
@@ -42,11 +42,10 @@ class World:
         self.observers = set()
         self.seed = stored_seed(accounts.db)
         self.clock = time.monotonic
-        spawn = config["spawn"]
-        height = config["radius"] + spawn["altitude"]
-        self.spawn = surface_point(spawn["latitude"], spawn["longitude"], height)
-        self.scatter = spawn["scatter"]
-        self.spawn_yaw = math.radians(spawn.get("heading", 0.0))
+        radius = config["radius"]
+        self.locations = {spot["id"]: Place(spot, radius) for spot in config["locations"]}
+        self.pads = [Pad(pad, radius) for pad in config["pads"]]
+        self.spawn = next(iter(self.locations.values()), None) or Place(config["spawn"], radius)
         self._handlers = {
             "move": self._on_move,
             "chat": self._on_chat,
@@ -122,13 +121,12 @@ class World:
         for player in self.players.values():
             self.notify(player, text)
 
-    def arrival(self):
-        """Where a player with no place of their own appears: near the spawn point, not on it."""
-        return scattered(self.spawn, self.scatter)
-
     def teleport(self, player, position, yaw):
         player.jump(position, yaw, self.clock())
         self._send_back(player)
+
+    def take_to(self, player, place):
+        self.teleport(player, place.arrival(), place.yaw)
 
     def flush_moves(self):
         """Sends one batch holding everyone who moved since the last batch."""
@@ -174,6 +172,9 @@ class World:
             "players": [player.record() for player in self.players.values()],
             "plugins": self.plugins.listed(),
             "catalog": self.catalog.keys(),
+            "locations": [
+                {"id": spot["id"], "title": spot["title"]} for spot in self.config["locations"]
+            ],
         })
 
     def _observer_record(self):
@@ -182,8 +183,8 @@ class World:
             "name": OBSERVER_NAME,
             "role": OBSERVER_ROLE,
             "look": self.catalog.default_look(),
-            "p": list(self.spawn),
-            "yaw": self.spawn_yaw,
+            "p": list(self.spawn.point),
+            "yaw": self.spawn.yaw,
             "s": 0,
         }
 
@@ -200,11 +201,11 @@ class World:
             spot = json.loads(account["position"] or "null")
             self.rules.check(SAVED_POSITION, spot)
         except ValueError:
-            return self.arrival(), self.spawn_yaw
+            return self.spawn.arrival(), self.spawn.yaw
         position = tuple(spot[:3])
         if self._is_inside(position):
             return position, spot[3]
-        return self.arrival(), self.spawn_yaw
+        return self.spawn.arrival(), self.spawn.yaw
 
     def _save(self, player):
         if player.unsaved:
@@ -226,8 +227,21 @@ class World:
         position = tuple(frame["p"])
         if self._is_inside(position) and player.can_reach(position, now, self.config["max_speed"]):
             player.step(position, frame["yaw"], frame["s"], now)
+            self._feel_pads(player)
         else:
             self._send_back(player)
+
+    def _feel_pads(self, player):
+        """Sets off the pad the player has stepped on, once until they step off it."""
+        pad = next((pad for pad in self.pads if pad.holds(player.position)), None)
+        is_new = pad is not player.pad
+        player.pad = pad
+        if pad is None or not is_new:
+            return
+        if pad.destination is not None:
+            self.take_to(player, pad.destination)
+        else:
+            player.link.send(contract.encode("open", {"window": pad.window}))
 
     def _on_chat(self, player, frame):
         text = clean_text(frame["text"])

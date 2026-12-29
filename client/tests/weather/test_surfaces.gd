@@ -10,7 +10,7 @@ const Checks := preload("res://tests/support/checks.gd")
 const CLOCK := 1798243200.0
 const MINUTE := 60.0
 const RoofMap := preload("res://src/weather/roof_map.gd")
-const EXPECTED_CHECKS := 28
+const EXPECTED_CHECKS := 30
 const STORM_WAIT_FRAMES := 3000
 const STORM_CLOCK_STEP := 0.05
 const CATCH_UP_FRAMES := 40
@@ -169,9 +169,13 @@ func _test_streamed_pieces() -> void:
 	_check.ok(outside.get_surface_override_material(0) == null, "it comes off once all is dry")
 
 
-func _test_roof_map() -> void:
-	var roofs: RoofMap = _weather.find_children("*", "", true, false).filter(
+func _roof_map() -> RoofMap:
+	return _weather.find_children("*", "", true, false).filter(
 		func(node: Node) -> bool: return node is RoofMap)[0]
+
+
+func _test_roof_map() -> void:
+	var roofs := _roof_map()
 	_clock = CLOCK + 5.0 * MINUTE
 	_stand(UNDER_SHED)
 	roofs.mark_stale()
@@ -181,6 +185,21 @@ func _test_roof_map() -> void:
 	_stand(OPEN_GROUND)
 	await _frames(SHELTER_WAIT_FRAMES, func() -> bool: return roofs.roof_height() < 0.8)
 	_check.ok(roofs.roof_height() < 0.8, "and walking out from under it draws the map again")
+
+
+func _test_rain_beyond_the_roof() -> void:
+	var roofs := _roof_map()
+	roofs.mark_stale()
+	await _frames(SHELTER_WAIT_FRAMES, roofs.is_drawn)
+	await _frames(1)
+	var drops: MultiMeshInstance3D = _weather.find_child("Rain", true, false)
+	_check.ok(_is_rain_falling(), "a viewer under a roof still sees the rain beyond it")
+	var known: Variant = drops.material_override.get_shader_parameter("roofs")
+	_check.ok(known == roofs.parameters.roofs, "and the drops know where the roof is")
+	roofs.parameters = {}
+	await _frames(1)
+	_check.ok(not _is_rain_falling(), "without a map no rain falls around a sheltered viewer")
+	roofs.mark_stale()
 
 
 func _placed_later() -> MeshInstance3D:
@@ -200,7 +219,7 @@ func _test_shelter() -> void:
 	_stand(UNDER_SHED)
 	await _frames(SHELTER_WAIT_FRAMES, func() -> bool: return _weather.shelter > 0.98)
 	_check.ok(_weather.shelter > 0.98, "the shed roof shelters (%.2f)" % _weather.shelter)
-	_check.ok(not _is_rain_falling(), "no rain falls around a sheltered viewer")
+	await _test_rain_beyond_the_roof()
 	_stand(OPEN_GROUND)
 	await _frames(SHELTER_WAIT_FRAMES, func() -> bool: return _weather.shelter < 0.02)
 	_check.ok(_weather.shelter < 0.02 and _is_rain_falling(), "the rain returns outside")

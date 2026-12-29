@@ -46,10 +46,11 @@ const FACES := [
 var chat_field: LineEdit
 
 var _canvas: Control
+# What a button does -> the button.
+var _buttons := {}
 var _cap_left: NinePatchRect
 var _left: NinePatchRect
 var _chat: NinePatchRect
-var _chat_button: Button
 var _right: NinePatchRect
 var _cap_right: NinePatchRect
 var _filler: NinePatchRect
@@ -90,6 +91,11 @@ func left() -> float:
 	return _left.position.x * _canvas.scale.x
 
 
+# Changes what a button is called.
+func rename(what: String, tip: String) -> void:
+	_buttons[what].tooltip_text = tip
+
+
 func focus_chat() -> void:
 	chat_field.grab_focus()
 	chat_field.edit()
@@ -103,7 +109,7 @@ func leave_chat() -> void:
 
 # True when a point in viewport coordinates lies on the chat bar or its button.
 func owns_chat_point(at: Vector2) -> bool:
-	return _chat.get_global_rect().has_point(at) or _chat_button.get_global_rect().has_point(at)
+	return _chat.get_global_rect().has_point(at) or _buttons["chat"].get_global_rect().has_point(at)
 
 
 func _piece(span: Vector2) -> NinePatchRect:
@@ -146,8 +152,7 @@ func _add_button(what: String, x: float, tip: String) -> void:
 	var button := _socket_button(what, tip, _choose.bind(what))
 	button.position = Vector2(x - piece.region_rect.position.x - PITCH * 0.5, HIT_TOP)
 	piece.add_child(button)
-	if what == "chat":
-		_chat_button = button
+	_buttons[what] = button
 
 
 func _build_chat() -> void:

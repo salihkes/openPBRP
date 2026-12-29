@@ -74,9 +74,15 @@ def _players(world, _player, _rest):
     return f"{len(names)} online: " + ", ".join(names)
 
 
-def _home(world, player, _rest):
-    world.teleport(player, world.arrival(), 0.0)
-    return "You are home."
+def _home(world, player, rest):
+    if not world.locations:
+        world.teleport(player, world.spawn.arrival(), 0.0)
+        return "You are home."
+    place = world.locations.get(rest.lower()) if rest else world.spawn
+    if place is None:
+        return "Places: " + ", ".join(world.locations)
+    world.take_to(player, place)
+    return None
 
 
 def _kick(world, actor, rest):

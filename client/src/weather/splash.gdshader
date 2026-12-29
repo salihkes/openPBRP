@@ -4,8 +4,11 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled,
 	skip_vertex_transform, fog_disabled, shadows_disabled;
 
 #include "res://src/sky/display.gdshaderinc"
+#include "res://src/weather/roof_map.gdshaderinc"
 
 const float LIFE = 0.124;
+// Paving this close above the ground is no roof over it.
+const float ROOF_CLEARANCE = 1.0;
 
 // Columns are east, up and south where the viewer stands, in the world frame.
 uniform mat3 frame = mat3(1.0);
@@ -39,12 +42,14 @@ void vertex() {
 	age = fract(clock) * 4.0;
 	vec2 flat_place = distance * vec2(cos(bearing), sin(bearing));
 	vec3 local = vec3(flat_place.x, dot(flat_place, ground_slope) + 0.02, flat_place.y);
-	vec3 center = (VIEW_MATRIX * vec4(ground_point + frame * local, 1.0)).xyz;
+	vec3 world = ground_point + frame * local;
+	vec3 center = (VIEW_MATRIX * vec4(world, 1.0)).xyz;
 	vec3 up = mat3(VIEW_MATRIX) * frame[1];
 	opacity = 0.0;
 	VERTEX = vec3(0.0, 0.0, 1.0);
 	NORMAL = vec3(0.0, 0.0, 1.0);
-	if (shown > 0.5 && age < 1.0 && center.z < -0.4) {
+	bool is_live = shown > 0.5 && age < 1.0 && center.z < -0.4;
+	if (is_live && !is_roofed(world, ROOF_CLEARANCE)) {
 		vec2 q = UV - 0.5;
 		vec3 side = normalize(cross(up, center));
 		opacity = smoothstep(0.27, 0.82, spread) * (1.0 - smoothstep(0.5, 1.0, age)) * 0.61;

@@ -352,8 +352,8 @@ class CommandTest(WorldCase):
         await wire.send("chat", text="/home")
         home = (await wire.expect("teleport"))["p"]
         world = self.state.world
-        self.assertLessEqual(math.dist(home, world.spawn), world.scatter + 0.01)
-        self.assertAlmostEqual(math.hypot(*home), math.hypot(*world.spawn), places=6)
+        self.assertLessEqual(math.dist(home, world.spawn.point), world.spawn.scatter + 0.01)
+        self.assertAlmostEqual(math.hypot(*home), math.hypot(*world.spawn.point), places=6)
         self.assertFalse(await watcher.heard("said"))
 
     async def test_players_cannot_moderate(self):

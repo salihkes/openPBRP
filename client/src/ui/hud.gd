@@ -14,6 +14,7 @@ const MoodMenu := preload("res://src/ui/mood_menu.gd")
 const PlayerCard := preload("res://src/ui/player_card.gd")
 const PlayerList := preload("res://src/ui/player_list.gd")
 const Help := preload("res://src/ui/help.gd")
+const Teleport := preload("res://src/ui/teleport.gd")
 const SettingsWindow := preload("res://src/ui/settings_window.gd")
 const ServerNotice := preload("res://src/ui/server_notice.gd")
 const DownloadCard := preload("res://src/ui/download_card.gd")
@@ -29,6 +30,7 @@ const STACKING_HEIGHT := 460.0
 const SHADE := Color(0.01, 0.08, 0.18, 0.28)
 const LOST := "The connection has been lost.\nThank you for playing %s.\nSee you soon!"
 const HOME_COMMAND := "/home"
+const TELEPORT_TIP := "Teleport"
 const KICK := "kick"
 const POINTER_BUTTONS := [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]
 # The two marks keep what was said in its own writing direction, apart from the speaker's name.
@@ -45,6 +47,7 @@ var _moods: PanelContainer
 var _card: HBoxContainer
 var _shade: ColorRect
 var _help: PanelContainer
+var _teleport: PanelContainer
 var _settings: PanelContainer
 var _notice: Control
 var _card_at := Vector2.INF
@@ -146,6 +149,8 @@ func _build_bar() -> void:
 	_toolbar = _add(Toolbar.new(), "Toolbar", true)
 	_toolbar.chosen.connect(_on_chosen)
 	_toolbar.message_submitted.connect(Game.say)
+	if not Game.locations.is_empty():
+		_toolbar.rename("home", TELEPORT_TIP)
 	_history = _add(ChatHistory.new(), "ChatHistory")
 	_history.close_requested.connect(_history.hide)
 	_history.resized.connect(_layout)
@@ -201,14 +206,20 @@ func _build_dialogs() -> void:
 	_shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_help = _add(Help.new(), "Help")
 	_help.settings_requested.connect(_open_settings)
+	_teleport = _add(Teleport.new(Game.locations), "Teleport")
+	_teleport.place_chosen.connect(_on_place_chosen)
 	_settings = _add(SettingsWindow.new(), "Settings")
 	_settings.left.connect(_on_left)
 	_settings.sign_out_failed.connect(_on_sign_out_failed)
-	for dialog in [_help, _settings]:
+	for dialog in _dialogs():
 		dialog.close_requested.connect(_close_dialogs)
 		dialog.resized.connect(_layout)
 	_notice = _add(ServerNotice.new(), "Notice")
 	_notice.reconnect_requested.connect(reconnect_requested.emit)
+
+
+func _dialogs() -> Array[Control]:
+	return [_help, _teleport, _settings]
 
 
 func _listen_to_game() -> void:
@@ -219,6 +230,7 @@ func _listen_to_game() -> void:
 	Game.chat_received.connect(_on_chat)
 	Game.notice_received.connect(_on_notice)
 	Game.look_changed.connect(_on_look_changed)
+	Game.window_opened.connect(_on_window_opened)
 
 
 func _my_look() -> Dictionary:
@@ -239,9 +251,31 @@ func _on_chosen(what: String) -> void:
 		"players":
 			_toggle(_players)
 		"home":
-			Game.say(HOME_COMMAND)
+			_go_home()
 		"help":
 			_toggle_dialog(_help)
+
+
+# Where there are places to choose from, the home button offers them.
+func _go_home() -> void:
+	if Game.locations.is_empty():
+		Game.say(HOME_COMMAND)
+	else:
+		_toggle_dialog(_teleport)
+
+
+func _on_place_chosen(id: String) -> void:
+	_close_dialogs()
+	Game.say(HOME_COMMAND + " " + id)
+
+
+func _on_window_opened(window: String) -> void:
+	match window:
+		"inventory":
+			show_player_card(int(Game.me.get("id", 0)))
+			_card.toggle_inventory()
+		"help":
+			_show_dialog(_help)
 
 
 func _toggle(panel: Control) -> void:
@@ -275,7 +309,7 @@ func _toggle_dialog(dialog: Control) -> void:
 func _show_dialog(dialog: Control) -> void:
 	_moods.hide()
 	_toolbar.leave_chat()
-	for other in [_help, _settings]:
+	for other in _dialogs():
 		other.visible = other == dialog
 	_shade.show()
 	_layout()
@@ -289,8 +323,8 @@ func _open_settings() -> void:
 
 func _close_dialogs() -> void:
 	_shade.hide()
-	_help.hide()
-	_settings.hide()
+	for dialog in _dialogs():
+		dialog.hide()
 
 
 func _close_topmost() -> bool:
@@ -386,7 +420,7 @@ func _layout() -> void:
 	var room := _room()
 	_layout_corner(room)
 	_layout_history(room)
-	for dialog in [_help, _settings]:
+	for dialog in _dialogs():
 		dialog.fit(room)
 		dialog.position = _centered(dialog)
 	_card.fit(room)

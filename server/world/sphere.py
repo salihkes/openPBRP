@@ -27,6 +27,13 @@ def scattered(centre, reach):
     return scaled(unit(moved), length(centre))
 
 
+def offset(centre, point):
+    """How far `point` is from `centre` to the east, to the north and upward, in metres."""
+    away = added(point, scaled(centre, -1.0))
+    east, north = _tangents(centre)
+    return dot(away, east), dot(away, north), dot(away, unit(centre))
+
+
 def length(vector):
     return math.sqrt(sum(axis * axis for axis in vector))
 
@@ -42,6 +49,10 @@ def scaled(vector, factor):
 def unit(vector):
     size = length(vector)
     return tuple(axis / size for axis in vector)
+
+
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b, strict=True))
 
 
 def cross(a, b):

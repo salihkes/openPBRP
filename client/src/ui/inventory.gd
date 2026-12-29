@@ -261,9 +261,19 @@ func _fetch_flags() -> void:
 		_status.text = NO_FLAGS
 		return
 	_flags_ready = true
-	_flags = listed.map(func(flag: Dictionary): return [flag["id"], flag["label"]])
+	_flags = _in_catalog_order(listed)
 	if _tab == "flags":
 		_rebuild()
+
+
+# Rows of [id, label]: the morphs as the catalog orders them, then the flags it does not list.
+func _in_catalog_order(listed: Array) -> Array:
+	var labels := {}
+	for flag: Dictionary in listed:
+		labels[flag["id"]] = flag["label"]
+	var ids := Catalog.morph_ids().filter(func(id: String): return labels.has(id))
+	ids.append_array(labels.keys().filter(func(id: String): return Catalog.morph(id).is_empty()))
+	return ids.map(func(id: String): return [id, labels[id]])
 
 
 func _worn(id: String) -> bool:

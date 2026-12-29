@@ -9,7 +9,9 @@ FILE = "servers.json"
 SERVER_ID = re.compile(r"[a-z][a-z0-9_]{0,31}")
 # The site answers these paths itself, so no server may be named after them.
 RESERVED_IDS = frozenset({"api", "assets", "observe", "play", "ws"})
-OWN_SETTINGS = frozenset({"body", "capacity", "default_flag", "plugins", "radius", "spawn"})
+OWN_SETTINGS = frozenset({
+    "body", "capacity", "default_flag", "locations", "pads", "plugins", "radius", "spawn",
+})
 
 
 def load(folder, settings):

@@ -62,6 +62,10 @@ static func morph(flag: String) -> Dictionary:
 	return spec if spec is Dictionary else {}
 
 
+static func morph_ids() -> Array:
+	return _section("morphs").keys()
+
+
 # The shape a look shows; "auto" picks the one the catalog lists the flag under.
 static func resolve_shape(shape_id: String, flag: String) -> String:
 	var drawn := morph(flag)

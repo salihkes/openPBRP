@@ -8,7 +8,9 @@ const MAP := FOLDER + "/map"
 const CENTRE := Vector3(0.0, 0.0, 1000.0)
 const RADIUS := 10.0
 const ROOM_RADIUS := 2.0
-const REACH := {"outline": 600.0, "mid": 130.0, "solid": 70.0, "near": 42.0, "rooms": 14.0}
+const REACH := {
+	"outline": 600.0, "ground": 200.0, "mid": 130.0, "solid": 70.0, "near": 42.0, "rooms": 14.0,
+}
 const SETTLE_FRAMES := 4000
 
 var _planet: StillPlanet
@@ -23,6 +25,7 @@ class StillPlanet:
 
 	var eye := Vector3.ZERO
 	var checks: Array[Callable] = []
+	var volumes := []
 
 	func viewer() -> Vector3:
 		return eye
@@ -30,9 +33,12 @@ class StillPlanet:
 	func wait_for_solid(check: Callable) -> void:
 		checks.append(check)
 
+	func add_volume(volume: Node3D) -> void:
+		volumes.append(str(volume.name))
+
 
 func run() -> void:
-	at_least = 38
+	at_least = 42
 	_write_district()
 	root.get_node("Packs").free()
 	_packs = SlowPacks.new()
@@ -53,6 +59,7 @@ func run() -> void:
 	await _check_footing()
 	await _check_box()
 	await _check_ground_first()
+	await _check_rock()
 
 
 func _check_approach() -> void:
@@ -177,6 +184,20 @@ func _check_ground_first() -> void:
 	check.ok(_is_shown("a_near00") and _is_shown("a_room00"), "the rest follows the ground")
 
 
+# Rock with a passage comes like a building's solid shape, but from farther off.
+func _check_rock() -> void:
+	_write_index([_rock()])
+	_start()
+	await _stand(REACH["ground"] + 20.0)
+	check.ok(not _is_held("a_rock"), "rock waits beyond its reach")
+	await _stand(REACH["ground"] - 20.0)
+	check.ok(_is_shown("a_rock"), "and shows from within it")
+	check.same(_planet.volumes, ["a_rock"], "the planet is given the rock to stand on")
+	_start(false)
+	await _stand(1.0)
+	check.ok(_is_held("a_rock"), "rock underfoot arrives before the ground is ready")
+
+
 # Replaces the streamer with a new one that has fetched nothing yet.
 func _start(has_ground := true) -> void:
 	if _districts != null:
@@ -220,26 +241,40 @@ func _piece(title: String) -> Node3D:
 
 
 func _write_district() -> void:
-	var upright := [1, 0, 0, 0, 1, 0, 0, 0, 1]
-	var centre := [CENTRE.x, CENTRE.y, CENTRE.z]
 	var base := {"pack": "town_base", "needs": ["town_surfaces"]}
 	var near := {"pack": "town_near", "needs": []}
 	var near_b := {"pack": "town_near_b", "needs": []}
-	var room := {"pack": "town_rooms", "needs": [], "centre": centre, "axes": upright}
+	var room := {"pack": "town_rooms", "needs": []}.merged(_box("room"))
 	room["half"] = [ROOM_RADIUS, ROOM_RADIUS, ROOM_RADIUS]
 	var district := {
-		"id": "a", "centre": centre, "axes": upright, "half": [RADIUS, RADIUS, RADIUS],
 		"outline": "districts/a_outline.scn",
 		"mid": base.merged({"file": "a_mid.scn"}),
 		"solid": {"pack": "town_base", "needs": [], "file": "a_solid.scn"},
 		"near": [near.merged({"file": "a_near00.scn"}), near_b.merged({"file": "a_near01.scn"})],
 		"rooms": [room.merged({"file": "a_room00.scn"})],
-	}
+	}.merged(_box("a"))
 	_write_piece(MAP + "/districts", "a_outline")
 	var pieces: Array = [district["mid"], district["solid"]] + district["near"] + district["rooms"]
 	for entry: Dictionary in pieces:
 		_write_piece(FOLDER.path_join(entry["pack"]), entry["file"].get_basename())
-	var index := {"version": 1, "reach": REACH, "districts": [district]}
+	_write_index([district])
+
+
+func _rock() -> Dictionary:
+	_write_piece(FOLDER.path_join("town_rock"), "a_rock")
+	var rock := {"pack": "town_rock", "needs": [], "file": "a_rock.scn"}
+	return {"near": [], "rooms": [], "ground": rock}.merged(_box("rock"))
+
+
+func _box(id: String) -> Dictionary:
+	return {
+		"id": id, "centre": [CENTRE.x, CENTRE.y, CENTRE.z], "axes": [1, 0, 0, 0, 1, 0, 0, 0, 1],
+		"half": [RADIUS, RADIUS, RADIUS],
+	}
+
+
+func _write_index(districts: Array) -> void:
+	var index := {"version": 1, "reach": REACH, "districts": districts}
 	FileAccess.open(MAP + "/districts.json", FileAccess.WRITE).store_string(JSON.stringify(index))
 
 

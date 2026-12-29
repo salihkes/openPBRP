@@ -71,7 +71,7 @@ players, map, looks and positions. The first entry is the main server and is set
 | --- | --- |
 | `id` | lowercase letters, digits and underscores; it starts the server's addresses |
 | `title`, `description` | what the list of servers shows |
-| `settings` | its own `body`, `radius`, `spawn`, `capacity`, `default_flag` and `plugins` |
+| `settings` | its own `body`, `radius`, `spawn`, `locations`, `pads`, `capacity`, `default_flag` and `plugins` |
 | `shared` | which packs besides its map it offers, `*` allowed; left out, all of them |
 | `exclude` | files in its map's folder that stay out of the pack, `*` allowed |
 
@@ -79,6 +79,16 @@ Its own files go in `server/assets/worlds/<id>/`: `flags/`, optionally `loading.
 played from sign-in until the world is ready, and optionally `morphs.json`, which turns its flags
 into drawn balls: `{"<flag>": {"label": "...", "shape": "ball", "eyes": true, "paper": false}}`.
 The main server may have the same `loading.mp3` and `morphs.json` in `server/assets/`.
+
+### Places to go to
+
+`locations` lists places players may go to, each written like `spawn` with an `id` and a `title`.
+The first one takes the place of `spawn`, the home button becomes a list of them, and `/home <id>`
+goes to one. Left empty, the home button goes home.
+
+`pads` act on whoever steps on them. Each has a `latitude`, `longitude`, `altitude` and `size`
+(metres east to west and north to south), and either `to`, a place written like `spawn`, or
+`opens`, which is `inventory` or `help`.
 
 ### Towns too heavy to send at once
 
@@ -109,6 +119,11 @@ simplified, which does little for it. The bake writes `districts.json` beside th
 map's scene and one pack folder per group of pieces, named `<map>_...`; the map's scene needs a
 node with `src/planet/districts.gd` to stream them. Baking again replaces what the last bake made.
 The bake needs `numpy` and `meshoptimizer` in the environment and a C++ compiler.
+
+A tunnel is a sixth kind of piece, `ground`, which no script here makes. Its scene holds the rock
+as meshes in the planet's own coordinates, with the ground's colour in the vertex colours, and has
+a `zone` in its metadata: the direction of its middle and the cosine of its angular radius. The
+rock takes the place of the ground's tiles in that zone, on a planet with `has_volumes` set.
 
 Packs hold these pieces uncompressed. `tools/build/packs.sh` writes a brotli copy beside every
 pack (it needs `brotli` in the environment) and the server sends that copy to browsers, which is

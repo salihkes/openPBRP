@@ -10,8 +10,10 @@ from server.core import directory
 from server.core.checker import Invalid
 from server.core.contract import Contract
 from server.core.limits import Limiter
-from server.core.paths import BLOBS, FLAGS
+from server.core.paths import BLOBS, FLAGS, RECEIVED
 from server.core.state import State
+from server.net import passes
+from server.net.received import MIB, Received
 from server.net.flags import Flags
 from server.net.music import version_of
 from server.net.page_build import PageBuild
@@ -22,6 +24,7 @@ from server.world.plugins import Plugins
 from server.world.world import World
 
 MAIN = ""
+ENGINE = "engine"
 
 
 def open_site(settings, folders):
@@ -29,8 +32,9 @@ def open_site(settings, folders):
     unlisted = {"title": settings["title"]}
     servers = directory.load(folders.config, settings) or [(unlisted, settings)]
     rules = Contract(folders.contract)
-    for _, own in servers:
+    for row, own in servers:
         _refuse_unfit_map(rules, own)
+        _refuse_unfit_engine(rules, own, row.get("id", "settings"))
     db = open_database(folders.data)
     shared = _shared(db, rules, settings, folders)
     site = []
@@ -49,6 +53,14 @@ def _refuse_unfit_map(rules, settings):
         rules.check("key", settings["body"], "body")
     except Invalid as error:
         raise SystemExit(f"settings: {error}") from error
+
+
+def _refuse_unfit_engine(rules, settings, server):
+    """Stops the start when what a server asks of the engine is not what the contract allows."""
+    try:
+        rules.check(ENGINE, settings[ENGINE], f"{server}: {ENGINE}")
+    except Invalid as error:
+        raise SystemExit(str(error)) from error
 
 
 def _shared(db, rules, settings, folders):
@@ -73,10 +85,16 @@ def _open(name, settings, site_folders, db, shared):
     catalog = Catalog(folders.assets, rules, settings["default_flag"])
     world = World(settings, rules, accounts, shared["moderation"], catalog, flags)
     world.plugins = _plugins(world, folders)
+    world.plugins.received = Received(folders.data / RECEIVED, settings["visitor_file_mib"] * MIB,
+                                      settings["visitor_files_mib"] * MIB)
+    prefix = f"/{name}" if name else ""
+    addresses = [origin + prefix for origin in settings["origins"]]
     return State(
         config=settings,
         folders=folders,
-        prefix=f"/{name}" if name else "",
+        prefix=prefix,
+        gates=passes.load(site_folders.config, settings["visitors"], addresses),
+        received=world.plugins.received,
         accounts=accounts,
         flags=flags,
         world=world,
@@ -85,6 +103,7 @@ def _open(name, settings, site_folders, db, shared):
         seats={
             "players": Seats(settings["sockets_per_ip"]),
             "observers": Seats(settings["observers_per_ip"]),
+            "visitors": Seats(settings["visitors_per_ip"]),
         },
         **shared,
     )

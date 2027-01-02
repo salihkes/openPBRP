@@ -1,4 +1,4 @@
-# Test rig: a stand-in planet with sky, weather and water, and a camera that can stand anywhere.
+# Test rig: a planet with sky, weather, water and a camera, set in the scene by its transform.
 extends Node3D
 
 const Planet := preload("res://tests/water/stand_in_planet.gd")
@@ -7,6 +7,9 @@ const Weather := preload("res://src/weather/weather.gd")
 const Water := preload("res://src/water/water.gd")
 const Quality := preload("res://src/sky/quality.gd")
 const Frame := preload("res://src/planet/surface_frame.gd")
+const Place := preload("res://src/sky/place.gd")
+const NEAR := 0.05
+const FAR := 20000.0
 const TIER_NAMES := {Quality.LOW: "low", Quality.MEDIUM: "medium", Quality.HIGH: "high"}
 const SEED := 20261226
 const SEARCH_START := 1798243200.0
@@ -30,8 +33,9 @@ func _ready() -> void:
 	add_child(weather)
 	add_child(water)
 	add_child(camera)
-	camera.near = 0.05
-	camera.far = 20000.0
+	var unit := Place.unit(Place.frame(self))
+	camera.near = NEAR * unit
+	camera.far = FAR * unit
 	camera.fov = 70.0
 	camera.make_current()
 	sky.setup(planet.radius)
@@ -84,15 +88,20 @@ func nearby(reach: float, spacing: float) -> Array[Vector3]:
 # Stands the camera at a place, looking along a heading (clockwise from north) and pitch.
 func stand(place: Vector3, height: float, heading: float, pitch: float) -> void:
 	up = place.normalized()
-	camera.global_position = up * (planet.surface_radius(up) + height)
-	camera.global_basis = Basis.looking_at(local_direction(pitch, heading), up)
-	sky.set_viewer(camera.global_position)
+	look_from(up * (planet.surface_radius(up) + height),
+		Basis.looking_at(local_direction(pitch, heading), up))
 
 
 # Hangs the camera over a place at some planet radii from the centre, looking straight down.
 func orbit(place: Vector3, radii: float) -> void:
-	camera.global_position = place.normalized() * planet.radius * radii
-	camera.global_basis = Basis.looking_at(-place, Vector3.UP)
+	look_from(place.normalized() * planet.radius * radii, Basis.looking_at(-place, Vector3.UP))
+
+
+# Puts the camera at a position and facing given in the planet's frame.
+func look_from(at: Vector3, facing: Basis) -> void:
+	camera.transform = Transform3D(facing, at)
+	# A camera has no size of its own, whatever the scene's units are.
+	camera.global_basis = camera.global_basis.orthonormalized()
 	sky.set_viewer(camera.global_position)
 
 
@@ -101,7 +110,8 @@ func place_sun(elevation: float, azimuth: float) -> void:
 	sky.sun_direction = local_direction(elevation, azimuth)
 
 
-# The world direction at an elevation and azimuth (clockwise from north), in degrees.
+# The direction, in the planet's frame, at an elevation and azimuth (clockwise from north), in
+# degrees.
 func local_direction(elevation: float, azimuth: float) -> Vector3:
 	var turn := deg_to_rad(azimuth)
 	var level := Frame.north(up) * cos(turn) + Frame.east(up) * sin(turn)

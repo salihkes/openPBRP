@@ -2,6 +2,9 @@
 extends Node3D
 
 const SHADER := preload("res://src/character/speech_bubble.gdshader")
+const FontCoverage := preload("res://src/ui/font_coverage.gd")
+const WebFrame := preload("res://src/sky/web_frame.gd")
+const WebLabel := preload("res://src/sky/web_label.gd")
 const FONT_SIZE := 32
 const PIXEL := 0.0034
 const MAX_TEXT_WIDTH := 400.0
@@ -27,6 +30,8 @@ const FIRST_PRINTABLE := 32
 
 ## While set the balloon keeps its time but is not drawn.
 var muted := false
+## Scene units to a metre where the speaker stands.
+var unit := 1.0
 
 var _panel := MeshInstance3D.new()
 var _text := Label3D.new()
@@ -37,11 +42,12 @@ var _said := ""
 
 func _init() -> void:
 	_material.shader = SHADER
+	WebFrame.tell(_material)
 	_material.set_shader_parameter("corner", CORNER * PIXEL)
 	_material.set_shader_parameter("rim", RIM * PIXEL)
 	_material.set_shader_parameter("tail", TAIL * PIXEL)
-	_material.set_shader_parameter("fill", FILL)
-	_material.set_shader_parameter("ink", INK)
+	_material.set_shader_parameter("fill", WebFrame.plain(FILL))
+	_material.set_shader_parameter("ink", WebFrame.plain(INK))
 	_panel.mesh = QuadMesh.new()
 	_panel.material_override = _material
 	_panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -57,6 +63,7 @@ func _init() -> void:
 	_text.render_priority = 1
 	_text.font.changed.connect(_on_font_changed)
 	add_child(_text)
+	WebLabel.dress(_text)
 	visible = false
 	set_process(false)
 
@@ -72,15 +79,17 @@ func _process(delta: float) -> void:
 	_text.modulate.a = fade
 	var camera := get_viewport().get_camera_3d()
 	if camera != null:
-		var far := global_position.distance_to(camera.global_position)
+		var far := global_position.distance_to(camera.global_position) / unit
 		scale = Vector3.ONE * clampf(far / NEAR, 1.0, LARGEST_SCALE)
 
 
-# Shows text as written: it is never read as markup. An empty text clears the balloon.
+# Shows text as written, in whatever script: it is never read as markup. An empty text clears
+# the balloon.
 func say(text: String) -> void:
 	if not _lay_out(text):
 		clear()
 		return
+	FontCoverage.cover(_text.text)
 	_said = text
 	_remaining = clampf(BASE_SECONDS + text.length() * SECONDS_PER_CHARACTER, SHORTEST, LONGEST)
 	set_process(true)
@@ -114,7 +123,11 @@ func _lay_out(text: String) -> bool:
 
 
 # The project's own font when it has one, so speech can show every script that font covers.
+# In another game's scene that font is the other game's, and ours comes with this code.
 static func text_font() -> Font:
+	var brought := FontCoverage.brought_font()
+	if brought != null:
+		return brought
 	var theme := ThemeDB.get_project_theme()
 	if theme != null and theme.default_font != null:
 		return theme.default_font

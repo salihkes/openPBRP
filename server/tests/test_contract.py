@@ -10,6 +10,7 @@ ACCEPTED = {
     "id": [1, 2147483647],
     "key": ["a", "ball_2", "x" * 32],
     "name": ["abc", "A_b_9", "x" * 20],
+    "shown_name": ["abc", "x" * 20, "abc@p8", "x" * 20 + "@planet"],
     "password": ["x" * 12, "x" * 128, "pässword with späces"],
     "recovery_code": ["abcd-efgh", "a2c4-e6g8-i0kl-mnop"],
     "text": ["a", "x" * 220],
@@ -19,11 +20,15 @@ ACCEPTED = {
     "look": [{"flag": "blank", "shape": "ball", "mood": "neutral", "items": []},
              {"flag": "a", "shape": "b", "mood": "c", "items": ["d", "e", "f", "g", "h", "i"]}],
     "move_row": [[1, 2.0, 3.0, 4.0, 0.5, 1]],
+    "engine": [{"lights_per_object": 8, "renderable_lights": 32},
+               {"lights_per_object": 64, "renderable_lights": 128}],
 }
 REJECTED = {
     "id": [0, -1, 2147483648, 1.0, "1", True, None],
     "key": ["", "A", "a b", "x" * 33, "a\n", 5],
     "name": ["ab", "x" * 21, "a b c", "abc\n", "naïve", None],
+    "shown_name": ["ab", "x" * 21, "abc@", "abc@P8", "abc@toolong1", "ab@p8", "a@b@c",
+                   "abc@p8\n", None],
     "password": ["x" * 11, "x" * 129, 123456789012],
     "recovery_code": ["short", "ABCD-EFGH", "x" * 25],
     "text": ["", "x" * 221, 5],
@@ -37,6 +42,16 @@ REJECTED = {
              {"flag": "Blank", "shape": "ball", "mood": "neutral", "items": []},
              []],
     "move_row": [[1, 2, 3, 4, 5], [1, 2, 3, 4, 5, "6"], [1, 2, 3, 4, 5, 10 ** 400]],
+    "engine": [{"lights_per_object": 7, "renderable_lights": 32},
+               {"lights_per_object": 65, "renderable_lights": 32},
+               {"lights_per_object": 8, "renderable_lights": 31},
+               {"lights_per_object": 8, "renderable_lights": 129},
+               {"lights_per_object": 32.0, "renderable_lights": 64},
+               {"lights_per_object": "32", "renderable_lights": 64},
+               {"lights_per_object": True, "renderable_lights": 64},
+               {"lights_per_object": 32},
+               {"lights_per_object": 32, "renderable_lights": 64, "physics_ticks": 120},
+               {}, [32, 64], None],
 }
 
 

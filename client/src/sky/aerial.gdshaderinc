@@ -2,6 +2,8 @@
 
 #include "res://src/sky/air.gdshaderinc"
 #include "res://src/sky/display.gdshaderinc"
+#include "res://src/sky/place.gdshaderinc"
+#include "res://src/sky/web_frame.gdshaderinc"
 
 // Position of the observer in planet radii.
 uniform vec3 observer = vec3(0.0, 2.0, 0.0);
@@ -19,7 +21,7 @@ void vertex() {
 	// In a headset the projection belongs to one eye while the view is the head's: the ray
 	// starts at that eye, not at the head.
 	vec4 target = INV_PROJECTION_MATRIX * vec4(VERTEX.xy, 1.0, 1.0);
-	ray = mat3(INV_VIEW_MATRIX) * (target.xyz / target.w - EYE_OFFSET);
+	ray = turn_to_planet(mat3(INV_VIEW_MATRIX) * (target.xyz / target.w - EYE_OFFSET));
 }
 
 void fragment() {
@@ -32,7 +34,7 @@ void fragment() {
 	if (z <= 0.0) { discard; }
 	vec4 hit = INV_PROJECTION_MATRIX
 		* vec4(SCREEN_UV * 2.0 - 1.0, mix(CLIP_SPACE_FAR, 1.0, z), 1.0);
-	reach = length(hit.xyz / max(hit.w, 1e-6) - EYE_OFFSET) / planet_radius;
+	reach = length(hit.xyz / max(hit.w, 1e-6) - EYE_OFFSET) / (planet_radius * planet_unit);
 #else
 	// The ground is the planet's sphere, so no depth texture is read.
 	vec2 ground = sphere_interval(observer, d, 1.0);
@@ -51,4 +53,12 @@ void fragment() {
 	ALBEDO = to_display(light * coverage * sky_energy);
 #endif
 	ALPHA = opacity * coverage;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	// The web lays this colour over its encoded frame; the same is worked out against the scene.
+	vec3 laid = ALBEDO;
+#ifdef TALL_PEAKS
+	laid = display_decode(display_encode(light * sky_energy / max(opacity, 0.002)) * ALPHA);
+#endif
+	ALBEDO = frame_show(laid);
+#endif
 }

@@ -2,6 +2,7 @@
 extends "res://tests/character/render_stage.gd"
 
 const SPACING := 1.7
+const MOODS_PER_ROW := 6
 const SETTLE_FRAMES := 6
 const ITEM_FRAMES := 200
 const SUN_FROM := Vector3(3.0, 5.0, -4.0)
@@ -33,8 +34,13 @@ func _shapes() -> Array:
 
 
 func _shoot_looks() -> void:
-	var moods: Array = root.get_node("Packs").catalog()["moods"].keys()
-	await _shoot("moods_uk", moods.map(func(mood): return {"mood": mood, "label": mood}))
+	var moods: Dictionary = root.get_node("Packs").catalog()["moods"]
+	for first in range(0, moods.size(), MOODS_PER_ROW):
+		var row := []
+		for mood in moods.keys().slice(first, first + MOODS_PER_ROW):
+			row.append({"mood": mood, "label": moods[mood].get("label", mood)})
+		var title := "moods_uk" if first == 0 else "moods_uk_%02d" % (first / MOODS_PER_ROW + 1)
+		await _shoot(title, row)
 	await _shoot("shapes_uk", _shapes().map(func(shape): return {"shape": shape, "label": shape}))
 	await _shoot("shapes_uk_back", _shapes().map(func(shape): return {"shape": shape}), 0.0, true)
 

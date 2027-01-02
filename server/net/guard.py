@@ -10,6 +10,8 @@ from server.net.callers import address_of, caller_name
 from server.net.replies import Refusal, read_body
 
 SOCKET_PATHS = ("/ws", "/observe")
+# Answered to a pass or a grant another game signed; no browser calls them, so no Origin is due.
+VISIT_PATHS = "/visit/"
 READ_METHODS = ("GET", "HEAD")
 HSTS = "max-age=31536000"
 UNKNOWN_CALLER = "unknown"
@@ -20,7 +22,8 @@ FIXED_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Resource-Policy": "same-origin",
-    "Permissions-Policy": "xr-spatial-tracking=(self), camera=(), microphone=(), geolocation=()",
+    "Permissions-Policy":
+        "xr-spatial-tracking=(self), camera=(), microphone=(self), geolocation=()",
 }
 CONTENT_POLICY = (
     "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'{sockets}; "
@@ -83,6 +86,8 @@ class Guard:
         if self.moderation.is_ip_banned(request[CLIENT_IP]):
             raise Refusal(403, "This address is banned.")
         if request.method in READ_METHODS and path not in SOCKET_PATHS:
+            return
+        if path.startswith(VISIT_PATHS):
             return
         if request.headers.get("Origin") not in self.origins:
             raise Refusal(403, "This site may not do that.")

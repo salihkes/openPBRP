@@ -1,4 +1,4 @@
-// The map of the highest solid thing over each spot around the viewer, as roof_map.gd draws it.
+// Reads the map roof_map.gd draws; every place and direction is in the planet's frame.
 
 // Heights above roof_origin over a square roof_span metres wide; a span of 0 means no map.
 uniform highp sampler2D roofs : filter_nearest, repeat_disable;

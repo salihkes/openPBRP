@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Catalog := preload("res://src/character/catalog.gd")
+const Services := preload("res://src/core/services.gd")
 const LIST_PATH := "/api/flags"
 const IMAGE_PATH := "/assets/flags/%s.png?v=%s"
 const VERSION_LENGTH := 12
@@ -48,7 +49,7 @@ static func list() -> Array:
 		return _list
 	_listing = true
 	_asked_at = Time.get_ticks_msec()
-	var reply := await Net.api(LIST_PATH)
+	var reply: Dictionary = await Services.net().api(LIST_PATH)
 	_listing = false
 	if reply["code"] == HTTP_OK and reply["data"].get("flags") is Array:
 		_adopt_list(reply["data"]["flags"])
@@ -194,7 +195,8 @@ static func _is_sha(value: Variant) -> bool:
 
 static func _fetch(entry: Dictionary) -> Texture2D:
 	var sha: String = entry["sha256"]
-	var bytes := await Packs.verified(IMAGE_PATH % [entry["id"], sha.left(VERSION_LENGTH)], sha)
+	var path := IMAGE_PATH % [entry["id"], sha.left(VERSION_LENGTH)]
+	var bytes: PackedByteArray = await Services.packs().verified(path, sha)
 	if not is_small_png(bytes):
 		return null
 	var image := Image.new()

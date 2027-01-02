@@ -4,13 +4,15 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled,
 	skip_vertex_transform, fog_disabled, shadows_disabled;
 
 #include "res://src/sky/display.gdshaderinc"
+#include "res://src/sky/place.gdshaderinc"
+#include "res://src/sky/web_frame.gdshaderinc"
 #include "res://src/weather/roof_map.gdshaderinc"
 
 const float LIFE = 0.124;
 // Paving this close above the ground is no roof over it.
 const float ROOF_CLEARANCE = 1.0;
 
-// Columns are east, up and south where the viewer stands, in the world frame.
+// Columns are east, up and south where the viewer stands, in the planet's frame.
 uniform mat3 frame = mat3(1.0);
 // The point of the ground under the viewer, and how the ground rises to the east and south.
 uniform vec3 ground_point = vec3(0.0);
@@ -43,8 +45,9 @@ void vertex() {
 	vec2 flat_place = distance * vec2(cos(bearing), sin(bearing));
 	vec3 local = vec3(flat_place.x, dot(flat_place, ground_slope) + 0.02, flat_place.y);
 	vec3 world = ground_point + frame * local;
-	vec3 center = (VIEW_MATRIX * vec4(world, 1.0)).xyz;
-	vec3 up = mat3(VIEW_MATRIX) * frame[1];
+	// The spray's place in view space, in metres whatever the scene's units are.
+	vec3 center = (VIEW_MATRIX * vec4(to_world(world), 1.0)).xyz / planet_unit;
+	vec3 up = mat3(VIEW_MATRIX) * turn_to_world(frame[1]);
 	opacity = 0.0;
 	VERTEX = vec3(0.0, 0.0, 1.0);
 	NORMAL = vec3(0.0, 0.0, 1.0);
@@ -54,7 +57,7 @@ void vertex() {
 		vec3 side = normalize(cross(up, center));
 		opacity = smoothstep(0.27, 0.82, spread) * (1.0 - smoothstep(0.5, 1.0, age)) * 0.61;
 		opacity *= 1.0 - smoothstep(reach * 0.6, reach, distance);
-		VERTEX = center + side * q.x * 0.10 + up * (1.0 - UV.y) * 0.064;
+		VERTEX = (center + side * q.x * 0.10 + up * (1.0 - UV.y) * 0.064) * planet_unit;
 	}
 	POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
 }
@@ -71,4 +74,7 @@ void fragment() {
 	ALPHA = mask * opacity;
 	if (ALPHA < 0.002) { discard; }
 	ALBEDO = to_display(vec3(0.65, 0.74, 0.81) * sky_light * 1.6);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	ALBEDO = frame_show(ALBEDO);
+#endif
 }

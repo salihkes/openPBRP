@@ -73,6 +73,15 @@ func _follows_quality() -> void:
 	checks.ok(not follow.disabled, "own distances can be given up")
 	press(_window, "FollowQuality")
 	checks.near(_settings.value("draw_distance"), 80.0, "which goes back to the quality's")
+	var players := part(_window, "players_distance")
+	checks.near(players.value, 300.0, "other players are shown up to 300 m until the player says")
+	checks.ok(part(_window, "players_limited").button_pressed, "and that distance is a limit")
+	players.value = 800.0
+	checks.near(_settings.value("players_distance"), 800.0, "the player can show them farther off")
+	part(_window, "players_limited").button_pressed = false
+	checks.ok(not _settings.value("players_limited"), "or lift the limit")
+	_settings.put("players_distance", 300.0)
+	_settings.put("players_limited", true)
 	checks.ok(follow.disabled, "and leaves nothing to give up")
 
 

@@ -4,6 +4,36 @@ render_mode cull_disabled, depth_draw_never, diffuse_burley, specular_schlick_gg
 
 #include "res://src/water/waves.gdshaderinc"
 #include "res://src/sky/display.gdshaderinc"
+#ifdef PLANET_LAMPS_ON
+// A lamp's light off the water, as light() below has it for the web. sun_glitter() for a light
+// that is not the sun is written out here: called from this loop it cost every pixel dearly.
+vec3 water_lamp_shine(vec3 n, vec3 l, vec3 v, vec3 light, vec3 albedo, vec3 f0, float roughness,
+		float metallic, float specular_amount) {
+	float nl = max(dot(n, l), 0.0);
+	if (nl <= 0.0) {
+		return vec3(0.0);
+	}
+	vec3 half_vec = normalize(l + v);
+	float nh = clamp(dot(n, half_vec), 0.0, 1.0);
+	float vh = clamp(dot(v, half_vec), 0.0, 1.0);
+	float nv = max(dot(n, v), 0.035);
+	float width = max(0.43, 0.20 + 0.65 * roughness);
+	float a2 = width * width * width * width;
+	float denom = 1.0 + (a2 - 1.0) * nh * nh;
+	float distribution = a2 / (PI * denom * denom);
+	float k = 0.5 * width * width;
+	float visibility = 0.25 / ((nv * (1.0 - k) + k) * (nl * (1.0 - k) + k));
+	float fresnel = 0.0204 + 0.9796 * pow(1.0 - vh, 5.0);
+	vec3 reflected = light * (nl * distribution * visibility * fresnel);
+	float peak = max(reflected.r, max(reflected.g, reflected.b));
+	return light * (nl / PI) * albedo * (1.0 - metallic) + reflected / (1.0 + peak / 0.82);
+}
+#define LAMP_SHINE water_lamp_shine
+#include "res://src/planet/lamps.gdshaderinc"
+#endif
+#define WEB_FRAME_LIGHT
+#define WEB_FRAME_LAID
+#include "res://src/sky/web_frame.gdshaderinc"
 
 const vec3 ABSORPTION = vec3(0.932, 0.446, 0.497);
 const vec3 SHALLOW_BODY = vec3(0.035, 0.113, 0.09);
@@ -20,12 +50,13 @@ uniform bool trace_shore = false;
 // The environment's exposure, which the frame's colours already carry.
 uniform float frame_exposure = 1.0;
 
+// View-space depth of what is drawn at a pixel, in metres whatever the scene's units are.
 float view_depth(vec2 uv, mat4 inv_proj) {
 	float z = textureLod(scene_depth, uv, 0.0).r;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	z = z * 2.0 - 1.0;
 #endif
-	return (inv_proj[2].z * z + inv_proj[3].z) / (inv_proj[2].w * z + inv_proj[3].w);
+	return (inv_proj[2].z * z + inv_proj[3].z) / (inv_proj[2].w * z + inv_proj[3].w) / planet_unit;
 }
 
 // 1.0 where nothing solid was drawn: the depth buffer still holds the far plane there.
@@ -43,6 +74,7 @@ vec3 scene_light(vec2 uv) {
 }
 
 // Marches the reflected ray through the depth buffer; alpha is how far the hit can be trusted.
+// Positions here and below are in view space measured in metres.
 vec4 shore_reflection(vec3 origin, vec3 direction, mat4 proj, mat4 inv_proj, vec2 distortion) {
 	float step_size = 0.32;
 	float previous = 0.106;
@@ -160,32 +192,37 @@ float shelf_depth(vec3 point, vec3 up, mat4 proj, mat4 inv_proj, float fallback)
 }
 
 void fragment() {
-	vec3 p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// The surface in the planet's frame, and in view space measured in metres.
+	vec3 p = to_planet((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	vec3 at = VERTEX / planet_unit;
 	vec3 radial = normalize(p);
-	vec3 n = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
+	vec3 n = normalize(turn_to_planet(mat3(INV_VIEW_MATRIX) * NORMAL));
 	// A waterfall keeps its own slope; open water follows the sphere.
 	if (abs(dot(n, radial)) > 0.985) {
 		n = radial;
-		if (!FRONT_FACING && length(INV_VIEW_MATRIX[3].xyz) > length(p) + 0.7) { discard; }
-		NORMAL = mat3(VIEW_MATRIX) * n;
+		if (!FRONT_FACING && length(to_planet(INV_VIEW_MATRIX[3].xyz)) > length(p) + 0.7) {
+			discard;
+		}
+		NORMAL = mat3(VIEW_MATRIX) * turn_to_world(n);
 	}
-	float footprint = max(length(dFdx(VERTEX)), length(dFdy(VERTEX)));
+	float footprint = max(length(dFdx(at)), length(dFdy(at)));
 	vec3 swell;
 	float wind_force;
-	vec3 slope_view = mat3(VIEW_MATRIX) * sheet_slope(p, n, footprint, swell, wind_force);
-	vec3 swell_view = mat3(VIEW_MATRIX) * swell;
+	vec3 slope_view = mat3(VIEW_MATRIX)
+		* turn_to_world(sheet_slope(p, n, footprint, swell, wind_force));
+	vec3 swell_view = mat3(VIEW_MATRIX) * turn_to_world(swell);
 	if (dot(NORMAL, VIEW) < 0.0) { NORMAL = -NORMAL; }
 	if (!FRONT_FACING) { slope_view = -slope_view; swell_view = -swell_view; }
 	// A steady mirror for the traced reflection; the capillary waves only refract its sample.
 	vec3 mirror_normal = normalize(NORMAL - 0.6 * swell_view);
 	NORMAL = normalize(NORMAL - slope_view);
 
-	float reach = max(0.0, VERTEX.z - view_depth(SCREEN_UV, INV_PROJECTION_MATRIX));
+	float reach = max(0.0, at.z - view_depth(SCREEN_UV, INV_PROJECTION_MATRIX));
 	float column = min(reach, 26.5);
 	// Refract the bed. An offset that lands on something in front of the water keeps its own ray.
 	vec2 offset = slope_view.xy * min(column, 2.83) * 0.0621;
 	vec2 through_uv = clamp(SCREEN_UV + offset, vec2(0.001), vec2(0.999));
-	if (view_depth(through_uv, INV_PROJECTION_MATRIX) > VERTEX.z) { through_uv = SCREEN_UV; }
+	if (view_depth(through_uv, INV_PROJECTION_MATRIX) > at.z) { through_uv = SCREEN_UV; }
 	vec3 bed = scene_light(through_uv);
 	vec3 absorption = mix(ABSORPTION, vec3(0.95, 0.415, 0.342), currents.x);
 	float shelf = currents.z + currents.w;
@@ -197,18 +234,18 @@ void fragment() {
 	vec3 body = mix(SHALLOW_BODY, DEEP_BODY, smoothstep(4.4, 15.9, column));
 	if (FRONT_FACING && currents.x + currents.y + shelf > 0.0) {
 		// Separate vertical depth from the path through the water at oblique viewing angles.
-		vec3 toward = mat3(INV_VIEW_MATRIX) * VIEW;
+		vec3 toward = turn_to_planet(mat3(INV_VIEW_MATRIX) * VIEW);
 		float path = reach / max(VIEW.z, 0.05);
 		float angle = dot(radial, toward);
 		float depth = path * max(0.18, angle);
 		// Steep reef edges also need the vertical estimate from higher viewing angles.
 		float direct = mix(0.82, 0.93, shelf);
 		if (angle < direct && depth > 0.15) {
-			float under = shelf_depth(VERTEX, mat3(VIEW_MATRIX) * radial,
+			float under = shelf_depth(at, mat3(VIEW_MATRIX) * turn_to_world(radial),
 				PROJECTION_MATRIX, INV_PROJECTION_MATRIX, depth);
 			float blend = smoothstep(mix(0.34, 0.72, shelf), direct, angle);
 			depth = mix(under, min(depth, DEEP_WATER), blend);
-			depth += 10.0 * (1.0 - smoothstep(0.0, 0.30, angle)) * smoothstep(2.0, 9.0, -VERTEX.z);
+			depth += 10.0 * (1.0 - smoothstep(0.0, 0.30, angle)) * smoothstep(2.0, 9.0, -at.z);
 		}
 		body = sea_light(body, p, depth);
 		float clarity = currents.x * (1.0 - shelf) + 0.6 * currents.z + currents.w;
@@ -234,7 +271,7 @@ void fragment() {
 		float path = max(0.0, dot(reflect(-VIEW, NORMAL), NORMAL));
 		vec3 inside = body * (0.22 + path * 0.54);
 		if (trace_shore) {
-			vec4 floor_hit = shore_reflection(VERTEX + mirror_normal * 0.08, reflected_ray,
+			vec4 floor_hit = shore_reflection(at + mirror_normal * 0.08, reflected_ray,
 				PROJECTION_MATRIX, INV_PROJECTION_MATRIX, slope_view.xy * 0.18);
 			inside = mix(inside, floor_hit.rgb, floor_hit.a);
 		}
@@ -245,21 +282,54 @@ void fragment() {
 		float sky = open_sky(through_uv);
 		emission = mix(emission, inside * mirrored, sky);
 		window = mix(1.0, mirrored, sky);
-	} else if (trace_shore && fresnel > 0.022 && column > 0.027 && length(VERTEX) < 319.0) {
-		RADIANCE = shore_reflection(VERTEX + mirror_normal * 0.08, reflected_ray,
+	} else if (trace_shore && fresnel > 0.022 && column > 0.027 && length(at) < 319.0) {
+		RADIANCE = shore_reflection(at + mirror_normal * 0.08, reflected_ray,
 			PROJECTION_MATRIX, INV_PROJECTION_MATRIX, slope_view.xy * 0.18);
 	}
 	ALBEDO = to_display(albedo);
 	EMISSION = to_display(emission);
 	ALPHA = smoothstep(0.0035, 0.097, column) * window;
+#ifdef PLANET_LAMPS_ON
+	EMISSION = lamps_over(EMISSION, VERTEX, NORMAL, VIEW, INV_VIEW_MATRIX, ALBEDO, SPECULAR,
+		ROUGHNESS, METALLIC);
+#endif
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	web_f0 = frame_f0(SPECULAR, ALBEDO, METALLIC);
+	web_at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	EMISSION += frame_reflection(web_f0, METALLIC, ROUGHNESS, NORMAL, VIEW,
+		mat3(INV_VIEW_MATRIX), RADIANCE);
+	RADIANCE = frame_radiance(RADIANCE);
+	web_fog = frame_fog(VERTEX, mat3(INV_VIEW_MATRIX));
+	web_albedo = ALBEDO;
+	web_laid = frame_laid(frame_known(ALBEDO, EMISSION, METALLIC), web_fog);
+	if (frame_is_known(frame_value(FRAME_HEAD))) {
+		// The surface writes what the web's frame holds: the engine adds its fog and no more.
+		EMISSION = frame_under_fog(web_laid, VERTEX, mat3(INV_VIEW_MATRIX), web_fog.a);
+		ALBEDO = vec3(0.0);
+	}
+#endif
 }
 
 void light() {
 	float nl = max(dot(NORMAL, LIGHT), 0.0);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	if (nl > 0.0) {
 		vec3 irradiance = LIGHT_COLOR * ATTENUATION;
 		DIFFUSE_LIGHT += irradiance * (nl / PI);
 		SPECULAR_LIGHT += sun_glitter(
 			NORMAL, VIEW, LIGHT, irradiance, ROUGHNESS, LIGHT_IS_DIRECTIONAL);
 	}
+#else
+	// The same light, added as the web's encoded frame adds it.
+	vec3 shining = LIGHT_COLOR;
+	bool is_encoded = frame_is_encoded(LIGHT, LIGHT_IS_DIRECTIONAL, mat3(INV_VIEW_MATRIX), web_at,
+		shining);
+	vec3 gain = vec3(0.0);
+	if (nl > 0.0) {
+		vec3 irradiance = shining * ATTENUATION;
+		gain = irradiance * (nl / PI) * web_albedo + sun_glitter(
+			NORMAL, VIEW, LIGHT, irradiance, ROUGHNESS, LIGHT_IS_DIRECTIONAL);
+	}
+	frame_lay_light(gain, is_encoded, web_fog, web_laid, DIFFUSE_LIGHT, SPECULAR_LIGHT);
+#endif
 }

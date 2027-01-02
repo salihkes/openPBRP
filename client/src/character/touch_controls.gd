@@ -1,7 +1,8 @@
 # On-screen stick and buttons for touch screens, steering the player as a gamepad would.
 extends Control
 
-const GROUP := "touch_controls"
+const Services := preload("res://src/core/services.gd")
+const GROUP := Services.SCREEN_CONTROLS
 const STICK_RADIUS := 90.0
 const KNOB_RADIUS := 34.0
 const STICK_DEADZONE := 0.14

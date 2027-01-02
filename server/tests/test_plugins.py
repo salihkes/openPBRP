@@ -462,6 +462,34 @@ class BothClientHalvesTest(PluginCase):
         self.assertEqual(welcome["plugins"], ["echo", "faulty"])
 
 
+class RequiredCase(PluginCase):
+    SETTINGS = {"plugins": ["needed", "extra"]}
+    PLUGINS = None
+
+    def prepare_files(self):
+        super().prepare_files()
+        write_plugin(self.folders.plugins, "needed", code_with("    required = True\n"))
+        write_plugin(self.folders.plugins, "extra")
+
+
+class RequiredTest(RequiredCase):
+    PACKS = {"needed": {"kind": "code"}, "extra": {"kind": "code"}}
+
+    async def test_welcome_names_the_plugins_a_client_must_start(self):
+        _, welcome = await self.join("First_One")
+        self.assertEqual(welcome["plugins"], ["needed", "extra"])
+        self.assertEqual(welcome["required"], ["needed"])
+
+
+class RequiredWithoutPackTest(RequiredCase):
+    PACKS = {"extra": {"kind": "code"}}
+
+    async def test_required_plugin_with_no_pack_is_still_named(self):
+        _, welcome = await self.join("First_One")
+        self.assertEqual(welcome["plugins"], ["extra"])
+        self.assertEqual(welcome["required"], ["needed"])
+
+
 class NoManifestTest(PluginCase):
     PACKS = None
 

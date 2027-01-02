@@ -1,7 +1,6 @@
 # Water film and snow lying on the ground at one place, as a pure function of place and clock.
 extends RefCounted
 
-const Ephemeris := preload("res://src/galaxy/ephemeris.gd")
 # Seconds of the clock one step covers.
 const STEP := 20.0
 # Steps between one chain's restart and the other's; a chain runs for twice this.
@@ -9,12 +8,13 @@ const WINDOW_STEPS := 120
 const CHAINS := 2
 # Places are rounded to cells this wide, in radians, so neighbours share one history.
 const CELL := 0.05
-const SOLAR_DAY := 86400.0
 const UNLIMITED := 1 << 30
 const NO_CELL := Vector3i(1 << 30, 0, 0)
 
 # x is the water film and y the snow cover, each 0 to 1. Valid once follow() returns true.
 var state := Vector2.ZERO
+# Seconds in which the sun comes round to the same place in the sky.
+var solar_day_seconds := 86400.0
 
 # Anything with ground_inputs(direction, clock), as weather_field.gd has.
 var _weather: Object
@@ -50,7 +50,7 @@ static func advance(ground: Vector2, rain: float, snow: float, temperature: floa
 
 
 # Brings state up to clock for the place under direction in at most max_steps steps; false
-# while still catching up. sun is the unit vector to the sun now; zero means the ephemeris.
+# while still catching up. sun is the unit vector to the sun now, in the planet's frame.
 func follow(direction: Vector3, clock: float, sun: Vector3, max_steps: int) -> bool:
 	var cell := Vector3i((direction.normalized() / CELL).round())
 	if cell != _cell:
@@ -70,6 +70,7 @@ func follow(direction: Vector3, clock: float, sun: Vector3, max_steps: int) -> b
 # The state at a place and time worked out from nothing: what follow() converges on.
 func at(direction: Vector3, clock: float, sun: Vector3) -> Vector2:
 	var fresh: RefCounted = get_script().new(_weather)
+	fresh.solar_day_seconds = solar_day_seconds
 	fresh.follow(direction, clock, sun, UNLIMITED)
 	return fresh.state
 
@@ -100,10 +101,8 @@ func _step(ground: Vector2, index: int, clock: float, sun: Vector3) -> Vector2:
 
 
 # Where the sun stood at another time: the sun now, carried round the polar axis.
-static func _sun_at(time: float, clock: float, sun: Vector3) -> Vector3:
-	if sun == Vector3.ZERO:
-		return Ephemeris.sun_direction(time)
-	return sun.rotated(Vector3.UP, TAU * (clock - time) / SOLAR_DAY)
+func _sun_at(time: float, clock: float, sun: Vector3) -> Vector3:
+	return sun.rotated(Vector3.UP, TAU * (clock - time) / solar_day_seconds)
 
 
 # A chain counts for nothing when it starts and when it ends, so no restart shows in the sum.

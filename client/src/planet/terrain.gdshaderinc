@@ -1,9 +1,20 @@
 // Planet ground: patches lifted from height tiles, textured up close, taking snow and water.
 #include "res://src/sky/display.gdshaderinc"
+#ifdef PLANET_LAMPS_ON
+#include "res://src/planet/lamps.gdshaderinc"
+#endif
+#define WEB_FRAME_LIGHT
+#include "res://src/sky/web_frame.gdshaderinc"
 
 // Red and green hold a 16-bit height (low byte, high byte); blue is the water cover.
 uniform sampler2D height_map : filter_linear, repeat_disable;
+// The map's colours are worked with as they are stored, display-encoded. Only the Compatibility
+// renderer hands a colour over untouched; for the others it must not be marked as one.
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 uniform sampler2D colour_map : source_color, filter_linear, repeat_disable;
+#else
+uniform sampler2D colour_map : filter_linear, repeat_disable;
+#endif
 uniform sampler2D grain_map : filter_linear_mipmap, repeat_enable;
 // Close-range ground, one texture per layer: colours are display-encoded and decoded here.
 uniform sampler2DArray ground_maps : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -46,11 +57,19 @@ uniform int ground_quality : hint_range(0, 2) = 1;
 uniform float local_rain : hint_range(0.0, 1.0) = 0.0;
 uniform float ground_wetness : hint_range(0.0, 1.0) = 0.0;
 uniform float ground_snow : hint_range(0.0, 1.0) = 0.0;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 uniform vec3 beach_color : source_color = vec3(0.76, 0.73, 0.51);
 uniform vec3 grass_color : source_color = vec3(0.48, 0.52, 0.27);
 uniform vec3 forest_color : source_color = vec3(0.23, 0.32, 0.16);
 uniform vec3 rock_color : source_color = vec3(0.48, 0.46, 0.37);
 uniform vec3 snow_color : source_color = vec3(0.88, 0.91, 0.95);
+#else
+uniform vec3 beach_color = vec3(0.76, 0.73, 0.51);
+uniform vec3 grass_color = vec3(0.48, 0.52, 0.27);
+uniform vec3 forest_color = vec3(0.23, 0.32, 0.16);
+uniform vec3 rock_color = vec3(0.48, 0.46, 0.37);
+uniform vec3 snow_color = vec3(0.88, 0.91, 0.95);
+#endif
 
 const float QUARTER = 0.78539816339;
 const float HALF = 1.57079632679;
@@ -303,8 +322,10 @@ void fragment() {
 #endif
 	float slope = length(cross(normal, up)) / max(dot(normal, up), 0.05);
 
-	// The map's own look: the atlas colour with meadows, woods, rock and shores painted over it.
-	float range = length(VERTEX);
+	// The map's own look. The transform holds the scene's units to a metre, and the distance to the
+	// eye is wanted in metres.
+	float unit_squared = dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
+	float range = unit_squared == 1.0 ? length(VERTEX) : length(VERTEX) * inversesqrt(unit_squared);
 	// A map with the richer layers has its woods, paths and snow in the atlas already.
 	bool rich = textureSize(ground_maps, 0).z > int(COBBLES)
 		&& textureSize(ground_bumps, 0).z > int(COBBLES_BUMP);
@@ -575,14 +596,48 @@ void fragment() {
 
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(normal, 0.0)).xyz);
 	// Far from the eye nothing was added, and the map's colour goes out exactly as it came.
-	ALBEDO = colour;
+	vec3 shown = colour;
 	if (close > 0.001 || nearby > 0.0) {
-		ALBEDO = to_display(light);
+		shown = display_encode(light);
 	}
+	ALBEDO = from_display(shown);
 	float gloss = mix(0.92, mix(0.48, 0.34, sandy * close), damp);
 	gloss = mix(gloss, 0.06, pool) - 0.19 * local_rain * nearby * rocky;
 	gloss = mix(gloss, mix(0.73, 0.34, smoothstep(0.15, 0.8, slope)), pack * icy);
 	ROUGHNESS = mix(gloss, 0.8, lying);
 	SPECULAR = mix(mix(mix(0.18, 0.39, damp), 0.6, pool), 0.25, lying);
-	EMISSION = ALBEDO * shade_emission;
+	EMISSION = from_display(shown * shade_emission);
+#ifdef PLANET_LAMPS_ON
+	EMISSION = lamps_over(EMISSION, VERTEX, NORMAL, VIEW, INV_VIEW_MATRIX, ALBEDO, SPECULAR,
+		ROUGHNESS, METALLIC);
+#endif
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	web_f0 = frame_f0(SPECULAR, ALBEDO, METALLIC);
+	web_at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	EMISSION += frame_reflection(web_f0, METALLIC, ROUGHNESS, NORMAL, VIEW,
+		mat3(INV_VIEW_MATRIX), vec4(0.0));
+	RADIANCE = frame_radiance(vec4(0.0));
+	// The engine lays its own fog over the surface; what that differs by is added as light.
+	vec3 owed;
+	web_fog = frame_fog_under_engine(VERTEX, mat3(INV_VIEW_MATRIX), owed);
+	EMISSION += owed;
+	web_known = frame_known(ALBEDO, EMISSION, METALLIC);
+#endif
 }
+
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+// The web adds its shadowed sun after encoding; the renderers that sum light linearly add
+// each light here as the web's frame does.
+void light() {
+	vec3 shining = LIGHT_COLOR;
+	bool is_encoded = frame_is_encoded(LIGHT, LIGHT_IS_DIRECTIONAL, mat3(INV_VIEW_MATRIX), web_at,
+		shining);
+	vec3 diffuse;
+	vec3 shine;
+	frame_brdf(NORMAL, LIGHT, VIEW, shining * ATTENUATION, web_f0, ROUGHNESS, METALLIC,
+		SPECULAR_AMOUNT, diffuse, shine);
+	vec3 tint = ALBEDO * (1.0 - METALLIC);
+	frame_add_light(diffuse * tint + shine, is_encoded, tint, web_known, web_fog,
+		DIFFUSE_LIGHT, SPECULAR_LIGHT);
+}
+#endif

@@ -9,11 +9,26 @@ __pycache__/
 *.pyc
 .ruff_cache/
 
+# Plugins are kept outside this repository. Each is a folder of its own under server/plugins and
+# client/plugins, and what tests, bakes or runs one plugin alone goes with it. The plugin system
+# stays: server/plugins/README.md and __init__.py, server/world/plugin_*.py, client/src/plugins,
+# server/tests/test_plugins.py with its stand-ins in server/tests/plugins.
+server/plugins/*/
+client/plugins/*/
+server/tests/test_plugin_*.py
+client/tests/build/
+client/tests/gate/
+client/tests/life/
+tools/bake/life.py
+tools/bake/life_*.py
+tools/run/life.sh
+
 # Secrets and personal values
 .env
 server/config/*.json
 !server/config/*.example.json
 server/config/*.pem
+server/config/*.pub
 client/data/identity.json
 client/data/build.json
 

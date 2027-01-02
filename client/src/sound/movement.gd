@@ -1,6 +1,7 @@
 # Turns a countryball's state into the moments worth a sound: jumps, landings, water, strokes.
 extends RefCounted
 
+const Services := preload("res://src/core/services.gd")
 const JUMP := "jump"
 const LAND := "land"
 const WATER_ENTER := "water_enter"
@@ -31,8 +32,8 @@ func reset() -> void:
 # The events since the step before, as [name, strength from 0 to 1]. state is the session's
 # state bits; rise and pace are speeds away from the ground and along it, in metres a second.
 func step(state: int, rise: float, pace: float, delta: float) -> Array:
-	var on_floor := state & Game.ON_FLOOR != 0
-	var swimming := state & Game.SWIMMING != 0
+	var on_floor := state & Services.ON_FLOOR != 0
+	var swimming := state & Services.SWIMMING != 0
 	if not _known:
 		_adopt(on_floor, swimming)
 	var events := _changes(on_floor, swimming, rise)
@@ -42,7 +43,7 @@ func step(state: int, rise: float, pace: float, delta: float) -> Array:
 	_airborne = 0.0 if on_floor or swimming else _airborne + delta
 	_on_floor = on_floor
 	_swimming = swimming
-	if _strokes(swimming and pace > SWIMMING_PACE, state & Game.RUNNING != 0, delta):
+	if _strokes(swimming and pace > SWIMMING_PACE, state & Services.RUNNING != 0, delta):
 		events.append([SWIM, 1.0])
 	return events
 

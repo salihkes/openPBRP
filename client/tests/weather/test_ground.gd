@@ -11,9 +11,10 @@ const NOON_SUN := Vector3(0.42, 0.62, 0.66)
 # Three degrees below the horizon at PLACE, where melting is most sensitive to the sun.
 const LOW_SUN := Vector3(0.8203, -0.0193, -0.5717)
 const MINUTE := 60.0
+const DAY := 86400.0
 const STEP := GroundMoisture.STEP
 const WINDOW := GroundMoisture.WINDOW_STEPS * STEP
-const EXPECTED_CHECKS := 1018
+const EXPECTED_CHECKS := 1020
 const FROST := -6.0
 const MILD := 8.0
 const WARM := 12.0
@@ -25,8 +26,9 @@ func _init() -> void:
 	_test_snow_builds_and_outlasts()
 	_test_melts_faster_warm_and_sunny()
 	_test_rain_wets_then_dries()
-	_test_same_for_late_arrivals(Vector3.ZERO, 1e-9, "the ephemeris sun")
+	_test_same_for_late_arrivals(Vector3.ZERO, 1e-9, "no sun in the sky")
 	_test_same_for_late_arrivals(LOW_SUN, 1e-3, "a sun handed in each frame")
+	_test_solar_day()
 	_test_follow_matches_definition()
 	_test_no_jump_at_restart()
 	_test_real_weather_has_ground_state()
@@ -98,7 +100,7 @@ func _test_same_for_late_arrivals(sun: Vector3, allowed: float, title: String) -
 	var compared := 0
 	for i in 2000:
 		var clock := CLOCK - 30.0 * MINUTE + i * 2.7
-		var sun_now := sun.rotated(Vector3.UP, -TAU * (clock - CLOCK) / GroundMoisture.SOLAR_DAY)
+		var sun_now := sun.rotated(Vector3.UP, -TAU * (clock - CLOCK) / DAY)
 		var is_early_ready := early.follow(PLACE, clock, sun_now, 40)
 		if clock < CLOCK + 3.0 * MINUTE or not late.follow(PLACE, clock, sun_now, 40):
 			continue
@@ -110,17 +112,33 @@ func _test_same_for_late_arrivals(sun: Vector3, allowed: float, title: String) -
 	print("ground: early and late arrivals differ by at most %.10f with %s" % [worst, title])
 
 
+# The ground's past is lit by the sun now carried back round the pole, at the rate of the solar
+# day it is told of.
+func _test_solar_day() -> void:
+	var earthly := GroundMoisture.new(_spells())
+	var hurried := GroundMoisture.new(_spells())
+	hurried.solar_day_seconds = DAY / 24.0
+	# Five minutes into the thaw, with the sun near the horizon.
+	var clock := CLOCK + 20.0 * MINUTE
+	var a := earthly.at(PLACE, clock, LOW_SUN)
+	var b := hurried.at(PLACE, clock, LOW_SUN)
+	var again := GroundMoisture.new(_spells()).at(PLACE, clock, LOW_SUN)
+	_check.same(a, again, "the same sun and solar day give the same ground")
+	var apart := (a - b).length()
+	_check.ok(apart > 1e-4, "a shorter solar day gives another (%.5f)" % apart)
+
+
 func _test_follow_matches_definition() -> void:
 	var follower := GroundMoisture.new(_spells())
 	for i in 400:
 		var clock := CLOCK - 10.0 * MINUTE + i * 13.3
-		if not follower.follow(PLACE, clock, Vector3.ZERO, 60):
+		if not follower.follow(PLACE, clock, NOON_SUN, 60):
 			continue
-		var defined := follower.at(PLACE, clock, Vector3.ZERO)
+		var defined := follower.at(PLACE, clock, NOON_SUN)
 		var gap := (follower.state - defined).length()
 		_check.ok(gap < 1e-9, "following equals working it out afresh")
-	var moved := follower.at(Vector3(0.0, 0.0, 1.0), CLOCK, Vector3.ZERO)
-	var same_cell := follower.at(Vector3(0.004, 0.003, 1.0), CLOCK, Vector3.ZERO)
+	var moved := follower.at(Vector3(0.0, 0.0, 1.0), CLOCK, NOON_SUN)
+	var same_cell := follower.at(Vector3(0.004, 0.003, 1.0), CLOCK, NOON_SUN)
 	_check.same(moved, same_cell, "two people standing together share one history")
 
 
@@ -132,7 +150,7 @@ func _test_no_jump_at_restart() -> void:
 	var last := Vector2.INF
 	for i in 1200:
 		var clock := restart - 300.0 + i * 0.5
-		follower.follow(PLACE, clock, Vector3.ZERO, GroundMoisture.UNLIMITED)
+		follower.follow(PLACE, clock, NOON_SUN, GroundMoisture.UNLIMITED)
 		if last.is_finite():
 			worst = maxf(worst, (follower.state - last).length())
 		last = follower.state
@@ -149,7 +167,7 @@ func _test_real_weather_has_ground_state() -> void:
 		var lat := asin(-1.0 + 2.0 * (i + 0.5) / 600.0)
 		var lon := i * 2.399963
 		var d := Vector3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon))
-		var state := ground.at(d, CLOCK + i * 977.0, Vector3.ZERO)
+		var state := ground.at(d, CLOCK + i * 977.0, NOON_SUN)
 		var least := minf(state.x, state.y)
 		var most := maxf(state.x, state.y)
 		_check.ok(least >= 0.0 and most <= 1.0, "state within 0..1")

@@ -28,6 +28,9 @@ class Player:
         self.moved = False
         self.unsaved = False
         self.pad = None
+        # Set by a plugin for a player who may go faster or higher than the server lets others.
+        self.max_speed = None
+        self.height_above = None
         self.trail = deque([(now, position)])
         self.moves = Window(limits["moves_per_second"] * MOVE_BURST_SECONDS, MOVE_BURST_SECONDS)
         self.chats = Window(limits["chat_per_10_seconds"], CHAT_SPAN_SECONDS)

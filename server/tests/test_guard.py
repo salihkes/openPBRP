@@ -104,6 +104,8 @@ class HeaderTest(ServerCase):
             self.assertEqual(headers["Cross-Origin-Opener-Policy"], "same-origin")
             self.assertEqual(headers["Cross-Origin-Resource-Policy"], "same-origin")
             self.assertIn("xr-spatial-tracking=(self)", headers["Permissions-Policy"])
+            self.assertIn("microphone=(self)", headers["Permissions-Policy"])
+            self.assertIn("camera=()", headers["Permissions-Policy"])
             self.assertNotIn("aiohttp", headers["Server"])
             self.assertNotIn("Strict-Transport-Security", headers)
 

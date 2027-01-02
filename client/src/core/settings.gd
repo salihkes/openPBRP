@@ -19,6 +19,9 @@ const DEFAULTS := {
 	"vr_seated": false,
 	"show_name_tags": true,
 	"loading_music": true,
+	"players_limited": true,
+	"players_distance": 300.0,
+	"lamps_near": false,
 }
 # Settings that follow the quality tier until the player picks a value of their own: what each
 # holds at low, medium and high. Distances are in metres.

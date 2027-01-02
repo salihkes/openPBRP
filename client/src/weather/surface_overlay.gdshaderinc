@@ -1,11 +1,24 @@
 // Snow and rainwater lying on whatever stands on the planet, drawn over any material.
 
 #include "res://src/sky/display.gdshaderinc"
+#include "res://src/sky/place.gdshaderinc"
 #include "res://src/weather/roof_map.gdshaderinc"
 // OVERLAY_LITE, defined before this file, leaves out the pools, the sheen and the rings.
 #ifndef OVERLAY_LITE
 #include "res://src/weather/rain_rings.gdshaderinc"
 #endif
+#ifdef OVERLAY_LITE
+#define WEB_FRAME_LAMBERT
+#define WEB_FRAME_NO_SPECULAR
+#define LAMPS_LAMBERT
+#define LAMPS_NO_SPECULAR
+#endif
+#ifdef PLANET_LAMPS_ON
+#include "res://src/planet/lamps.gdshaderinc"
+#endif
+#define WEB_FRAME_LIGHT
+#define WEB_FRAME_LAID
+#include "res://src/sky/web_frame.gdshaderinc"
 
 const vec3 SNOW = vec3(0.82, 0.86, 0.90);
 const float FILM_DARKENING = 0.36;
@@ -20,13 +33,14 @@ uniform float wetness = 0.0;
 uniform float rain = 0.0;
 // Seconds on the shared clock, wrapped by the controller.
 uniform float ring_time = 0.0;
-// The depth fog: its share per metre and its colour in linear light. The engine would add
+// The depth fog: its share per scene unit and its colour in linear light. The engine would add
 // it in full to a surface that is mostly see-through.
 uniform float haze = 0.0;
 uniform vec3 haze_color = vec3(0.0);
 
-varying vec3 world_position;
-varying vec3 world_normal;
+// Where the surface is and how it faces, in the planet's frame.
+varying vec3 planet_position;
+varying vec3 planet_normal;
 
 float lie_hash(vec3 p) {
 	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -46,7 +60,7 @@ float lie_noise(vec3 p) {
 			mix(lie_hash(i + k.xyy), lie_hash(i + k.yyy), u.x), u.y), u.z);
 }
 
-// Where snow and water settle first: an uneven field from 0 to 1 fixed to the world.
+// Where snow and water settle first: an uneven field from 0 to 1 fixed to the planet.
 float hollows(vec3 p) {
 #ifdef OVERLAY_LITE
 	return lie_noise(p * 0.9);
@@ -78,15 +92,15 @@ float open_sky(vec3 p, vec3 normal) {
 }
 
 void vertex() {
-	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	world_normal = MODEL_NORMAL_MATRIX * NORMAL;
+	planet_position = to_planet((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	planet_normal = turn_to_planet(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
 void fragment() {
-	vec3 up = normalize(world_position);
-	float slope = dot(normalize(world_normal), up);
-	float hollow = hollows(world_position);
-	float open = open_sky(world_position, normalize(world_normal));
+	vec3 up = normalize(planet_position);
+	float slope = dot(normalize(planet_normal), up);
+	float hollow = hollows(planet_position);
+	float open = open_sky(planet_position, normalize(planet_normal));
 	float falling = rain * open;
 
 	// Thin snow lies in patches on level tops; deep snow reaches steeper roofs.
@@ -120,8 +134,43 @@ void fragment() {
 	ROUGHNESS = mix(mix(0.38, 0.055, pool), 0.86, snow);
 	SPECULAR = mix(0.36 * film, 0.35, snow) * clear;
 	if (falling > 0.02 && slope > 0.9) {
-		NORMAL = rain_ring_normal(world_position, VERTEX, up, NORMAL,
+		NORMAL = rain_ring_normal(planet_position, VERTEX / planet_unit, up, NORMAL,
 			max(pool, 0.25 * smoothstep(0.10, 0.80, film)), falling, ring_time);
 	}
 #endif
+#ifdef PLANET_LAMPS_ON
+	EMISSION = lamps_over(EMISSION, VERTEX, NORMAL, VIEW, INV_VIEW_MATRIX, ALBEDO, SPECULAR,
+		ROUGHNESS, METALLIC);
+#endif
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	web_f0 = frame_f0(SPECULAR, ALBEDO, METALLIC);
+	web_at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	EMISSION += frame_reflection(web_f0, METALLIC, ROUGHNESS, NORMAL, VIEW,
+		mat3(INV_VIEW_MATRIX), vec4(0.0));
+	RADIANCE = frame_radiance(vec4(0.0));
+	web_fog = vec4(0.0);
+	web_albedo = ALBEDO;
+	web_laid = frame_laid(frame_known(ALBEDO, EMISSION, METALLIC), web_fog);
+	if (frame_is_known(frame_value(FRAME_HEAD))) {
+		// The overlay writes what the web's frame holds, and the engine adds nothing of its own.
+		EMISSION = web_laid;
+		ALBEDO = vec3(0.0);
+	}
+#endif
 }
+
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+// The web adds its shadowed sun after encoding; the renderers that keep light linear add each
+// light as the web's frame does.
+void light() {
+	vec3 shining = LIGHT_COLOR;
+	bool is_encoded = frame_is_encoded(LIGHT, LIGHT_IS_DIRECTIONAL, mat3(INV_VIEW_MATRIX), web_at,
+		shining);
+	vec3 diffuse;
+	vec3 shine;
+	frame_brdf(NORMAL, LIGHT, VIEW, shining * ATTENUATION, web_f0, ROUGHNESS, METALLIC,
+		SPECULAR_AMOUNT, diffuse, shine);
+	frame_lay_light(diffuse * web_albedo + shine, is_encoded, web_fog, web_laid, DIFFUSE_LIGHT,
+		SPECULAR_LIGHT);
+}
+#endif

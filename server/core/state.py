@@ -25,6 +25,10 @@ class State:
     plugins: Any
     page_build: Any
     blobs: Any
+    # The other games whose players may visit; empty unless the server lists some.
+    gates: Any
+    # The files those games have sent for their visitors, each checked and kept under its hash.
+    received: Any
     # The SHA-256 of the song played while this server's world loads, or an empty string.
     music: str
     seats: dict

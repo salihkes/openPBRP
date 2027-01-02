@@ -7,7 +7,8 @@ const Countryball := preload("res://src/character/countryball.gd")
 const MoveBuffer := preload("res://src/character/move_buffer.gd")
 const Ground := preload("res://src/character/ground.gd")
 const SurfaceFrame := preload("res://src/planet/surface_frame.gd")
-const TouchControls := preload("res://src/character/touch_controls.gd")
+const Services := preload("res://src/core/services.gd")
+const PlanetSpace := preload("res://src/core/planet_space.gd")
 const ANIMATE_RANGE := 60.0
 const SHOWN_RANGE := 300.0
 const FAR_EVERY := 4
@@ -23,31 +24,89 @@ const NOBODY := 0
 const MISSED := -1.0
 const SHORTEST_STEP := 0.0001
 
+var _planet: Node3D
 var _ground: RefCounted
 var _others := {}
 var _presses := {}
 var _clock := 0.0
+# The players something else shows: id -> true, or the node that stands where they are once
+# whoever shows them has named it. None of them has a ball here.
+var _shown_elsewhere := {}
 
 
+# The balls stand in the planet's own metres, so this node keeps itself where the planet is.
 func setup(planet: Node3D) -> void:
+	_planet = planet
 	_ground = Ground.new(planet)
-	Game.entered.connect(func(_welcome): _show_everyone())
-	Game.ended.connect(func(_reason): _clear())
-	Game.player_joined.connect(_add)
-	Game.player_left.connect(_remove)
-	Game.players_moved.connect(_on_moved)
-	Game.look_changed.connect(_on_look)
-	Game.chat_received.connect(_on_chat)
+	PlanetSpace.keep(self, planet)
+	var game := Services.game()
+	game.entered.connect(func(_welcome): _show_everyone())
+	game.ended.connect(func(_reason): _clear())
+	game.player_joined.connect(_add)
+	game.player_left.connect(_forget)
+	game.players_moved.connect(_on_moved)
+	game.look_changed.connect(_on_look)
+	game.chat_received.connect(_on_chat)
 	_show_everyone()
 
 
-# The countryball shown for a player, or null.
+# The node that stands where a player is, or null: their ball, or what show_elsewhere() named.
 func node_for(id: int) -> Node3D:
-	return _others[id]["ball"] if _others.has(id) else null
+	if _others.has(id):
+		return _others[id]["ball"]
+	var stands: Variant = _shown_elsewhere.get(id)
+	if is_instance_valid(stands) and stands is Node3D and stands.is_visible_in_tree():
+		return stands
+	return null
 
 
-# The id of the player a ray meets first within reach, or NOBODY (0).
+# How far from the view a player is shown, in the planet's metres: the one place that says so.
+# It is the viewer's own choice (players_limited, players_distance), the same for every player seen.
+func shown_range() -> float:
+	var settings := Services.settings() if is_inside_tree() else null
+	if settings == null:
+		return SHOWN_RANGE
+	if settings.value("players_limited") == false:
+		return INF
+	var chosen: Variant = settings.value("players_distance")
+	return float(chosen) if chosen is float or chosen is int else SHOWN_RANGE
+
+
+# Whether a player standing at this point of the planet's own metres is shown from where the
+# view is now. Whoever shows a player in this node's place shows them exactly then.
+func is_shown_at(place: Vector3) -> bool:
+	return place.distance_to(_eye()) < shown_range()
+
+
+# Where the view is from, in the planet's own metres.
+func _eye() -> Vector3:
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return to_local(camera.global_position) if camera != null else Vector3.ZERO
+
+
+# Leaves a player to something else that shows them: they have no ball here until told otherwise.
+func show_elsewhere(id: int, elsewhere: bool) -> void:
+	if elsewhere == _shown_elsewhere.has(id):
+		return
+	if elsewhere:
+		_shown_elsewhere[id] = true
+		_remove(id)
+	else:
+		_shown_elsewhere.erase(id)
+		_add(Services.game().players.get(id))
+
+
+# Whoever shows a player elsewhere says which node stands where they are, once it does; null
+# when none does any more.
+func stand_elsewhere(id: int, stands: Node3D) -> void:
+	if _shown_elsewhere.has(id):
+		_shown_elsewhere[id] = stands if stands != null else true
+
+
+# The id of the player a ray of the scene meets first within reach, in metres, or NOBODY (0).
 func pick(origin: Vector3, direction: Vector3, reach := PICK_REACH) -> int:
+	origin = to_local(origin)
+	direction = PlanetSpace.direction(self, direction)
 	var found := NOBODY
 	var nearest := reach
 	for id: int in _others:
@@ -64,8 +123,8 @@ func pick(origin: Vector3, direction: Vector3, reach := PICK_REACH) -> int:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	var camera := get_viewport().get_camera_3d()
-	var eye := camera.global_position if camera != null else Vector3.ZERO
+	PlanetSpace.keep(self, _planet)
+	var eye := _eye()
 	var turn := Engine.get_process_frames() % FAR_EVERY
 	for id: int in _others:
 		_draw(_others[id], eye, id % FAR_EVERY == turn, delta)
@@ -98,7 +157,7 @@ func _pointer(pointer: int, pressed: bool, at: Vector2) -> void:
 
 
 func _is_on_controls(at: Vector2) -> bool:
-	for controls in get_tree().get_nodes_in_group(TouchControls.GROUP):
+	for controls in get_tree().get_nodes_in_group(Services.SCREEN_CONTROLS):
 		if controls.covers(at):
 			return true
 	return false
@@ -117,11 +176,13 @@ func _ray_meets(ball: Node3D, origin: Vector3, direction: Vector3) -> float:
 
 func _show_everyone() -> void:
 	_clear()
-	for id: Variant in Game.players:
-		_add(Game.players[id])
+	var everyone: Dictionary = Services.game().players
+	for id: Variant in everyone:
+		_add(everyone[id])
 
 
 func _clear() -> void:
+	_shown_elsewhere.clear()
 	for id: int in _others.keys():
 		_remove(id)
 
@@ -130,7 +191,7 @@ func _add(player: Variant) -> void:
 	if not _is_player(player) or _others.size() >= MOST_SHOWN:
 		return
 	var id := int(player["id"])
-	if id == Game.me.get("id") or _others.has(id):
+	if id == Services.game().me.get("id") or _others.has(id) or _shown_elsewhere.has(id):
 		return
 	var ball: Node3D = Countryball.new()
 	add_child(ball)
@@ -157,6 +218,12 @@ static func _is_player(player: Variant) -> bool:
 
 static func _is_number(value: Variant) -> bool:
 	return (value is float or value is int) and is_finite(value)
+
+
+# Whoever comes later under the same id is shown here until something says otherwise.
+func _forget(id: int) -> void:
+	_shown_elsewhere.erase(id)
+	_remove(id)
 
 
 func _remove(id: int) -> void:
@@ -195,13 +262,14 @@ func _draw(entry: Dictionary, eye: Vector3, far_turn: bool, delta: float) -> voi
 	var away := ball.position.distance_to(eye)
 	var near := away < ANIMATE_RANGE
 	if far_turn:
-		ball.visible = away < SHOWN_RANGE
+		ball.visible = away < shown_range()
 	if not entry["rest"] and (near or far_turn):
 		_place(entry)
 	if near:
 		ball.vertical_speed = entry["rise"]
 		var state: int = entry["state"]
-		ball.animate(entry["speed"], state & Game.ON_FLOOR != 0, state & Game.SWIMMING != 0, delta)
+		var on_floor := state & Services.ON_FLOOR != 0
+		ball.animate(entry["speed"], on_floor, state & Services.SWIMMING != 0, delta)
 
 
 func _place(entry: Dictionary) -> void:

@@ -1,5 +1,5 @@
 # The game's sound effects: hears the players, the session and the interface, and plays for them.
-extends Node
+extends Node3D
 
 signal played(event: String, file: String)
 
@@ -11,6 +11,8 @@ const Crowd := preload("res://src/sound/crowd.gd")
 const InterfaceEar := preload("res://src/sound/interface_ear.gd")
 const WaterAmbience := preload("res://src/sound/water_ambience.gd")
 const MoveBuffer := preload("res://src/character/move_buffer.gd")
+const Services := preload("res://src/core/services.gd")
+const PlanetSpace := preload("res://src/core/planet_space.gd")
 const GROUP := "sounds"
 const HOP := "hop"
 const RUN_HOP := "hop_run"
@@ -47,8 +49,13 @@ func _process(delta: float) -> void:
 # event is dropped, so nothing piles up to burst out later.
 func _input(event: InputEvent) -> void:
 	if _is_a_press(event):
-		_unlocked = true
-		set_process_input(false)
+		unlock()
+
+
+# Lets sound start without waiting for a press: for a scene that is playing sound already.
+func unlock() -> void:
+	_unlocked = true
+	set_process_input(false)
 
 
 # Loads the sound pack and starts listening. Any argument may be null and is then ignored.
@@ -70,10 +77,10 @@ func setup(player: Node3D, players: Node3D, interface: Control, water: Node3D = 
 	_listen_to_water(water)
 
 
-# Plays one of the events named in sounds.json: at a place when at is a Vector3 and the event
-# is positional, otherwise the same in both ears.
+# Plays one of the events named in sounds.json: at a point of the scene when at is a Vector3
+# and the event is positional, otherwise the same in both ears.
 func play(event: String, at: Variant = null) -> void:
-	_request(event, at, 0.0)
+	_request(event, to_local(at) if at is Vector3 else null, 0.0)
 
 
 # Makes an event play another of its sets from sounds.json, until the game is closed.
@@ -86,6 +93,8 @@ func advance(delta: float) -> void:
 	_clock += delta
 	if _pack == null:
 		return
+	# Sounds are placed and measured in the planet's own metres, as the players are.
+	PlanetSpace.keep(self, _players)
 	_events.advance(delta)
 	_follow_player(delta)
 	_play_due()
@@ -105,6 +114,7 @@ static func _is_a_press(event: InputEvent) -> bool:
 	return event is InputEventKey and event.pressed
 
 
+# at is null or a place in this node's metres.
 func _request(event: String, at: Variant, gain_db: float) -> void:
 	if _pack != null and _unlocked:
 		_events.request(event, at, gain_db)
@@ -113,7 +123,11 @@ func _request(event: String, at: Variant, gain_db: float) -> void:
 # Where the listener is: the camera, which in VR is the headset. null before there is one.
 func _ear() -> Variant:
 	var camera := get_viewport().get_camera_3d()
-	return camera.global_position if camera != null else null
+	return to_local(camera.global_position) if camera != null else null
+
+
+func _place_of(node: Node3D) -> Vector3:
+	return to_local(node.global_position)
 
 
 static func _gain_db(strength: float) -> float:
@@ -124,7 +138,7 @@ func _listen_to_player(player: Node3D) -> void:
 	if player == null:
 		return
 	_player = player
-	_own_at = player.global_position
+	_own_at = _place_of(player)
 	player.body.hopped.connect(_on_own_hop)
 	player.teleported.connect(_on_teleported)
 
@@ -133,21 +147,24 @@ func _listen_to_players(players: Node3D) -> void:
 	if players == null:
 		return
 	_players = players
+	PlanetSpace.keep(self, players)
 	players.child_entered_tree.connect(_on_other_added)
 	for ball: Node in players.get_children():
 		_on_other_added(ball)
-	Game.players_moved.connect(_on_players_moved)
-	Game.player_left.connect(_crowd.forget)
-	Game.ended.connect(_crowd.clear.unbind(1))
+	var game := Services.game()
+	game.players_moved.connect(_on_players_moved)
+	game.player_left.connect(_crowd.forget)
+	game.ended.connect(_crowd.clear.unbind(1))
 
 
 func _listen_to_game() -> void:
-	Game.chat_received.connect(_on_chat)
-	Game.player_joined.connect(play.bind("player_join").unbind(1))
-	Game.player_left.connect(play.bind("player_leave").unbind(1))
-	Game.look_changed.connect(_on_look_changed)
-	Game.notice_received.connect(_on_notice)
-	Game.ended.connect(play.bind("connection_lost").unbind(1))
+	var game := Services.game()
+	game.chat_received.connect(_on_chat)
+	game.player_joined.connect(play.bind("player_join").unbind(1))
+	game.player_left.connect(play.bind("player_leave").unbind(1))
+	game.look_changed.connect(_on_look_changed)
+	game.notice_received.connect(_on_notice)
+	game.ended.connect(play.bind("connection_lost").unbind(1))
 
 
 func _listen_to_interface(interface: Control) -> void:
@@ -176,11 +193,11 @@ func _follow_player(delta: float) -> void:
 	var swimming := false
 	var speed := 0.0
 	if is_instance_valid(_player):
-		var at := _player.global_position
+		var at := _place_of(_player)
 		var travel := at - _own_at
 		var pace := travel.slide(at.normalized()).length() / delta
 		var state: int = _player.state_bits()
-		swimming = state & Game.SWIMMING != 0
+		swimming = state & Services.SWIMMING != 0
 		speed = travel.length() / delta
 		_own_at = at
 		for event: Array in _own.step(state, _player.body.vertical_speed, pace, delta):
@@ -212,11 +229,11 @@ func _play_due() -> void:
 		var moment: Array = _due.pop_front()[1]
 		var ball := _ball_of(moment[0])
 		if ball != null:
-			_request(moment[1], ball.global_position, _gain_db(moment[2]))
+			_request(moment[1], _place_of(ball), _gain_db(moment[2]))
 
 
 func _is_me(id: Variant) -> bool:
-	return id is int and id == Game.me.get("id")
+	return id is int and id == Services.game().me.get("id")
 
 
 func _ball_of(id: Variant) -> Node3D:
@@ -244,7 +261,7 @@ static func _hop_event(running: bool) -> String:
 
 func _on_teleported() -> void:
 	_own.reset()
-	_own_at = _player.global_position
+	_own_at = _place_of(_player)
 	play("teleport")
 
 
@@ -260,7 +277,7 @@ func _hear_nearby(event: String, ball: Node3D) -> bool:
 	var ear: Variant = _ear()
 	if ball == null or ear == null or not _pack.has(event):
 		return false
-	if ball.global_position.distance_to(ear) > _pack.event(event)["distance"]:
+	if _place_of(ball).distance_to(ear) > _pack.event(event)["distance"]:
 		return false
 	play(event, ball.global_position)
 	return true

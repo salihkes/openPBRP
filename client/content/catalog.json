@@ -90,6 +90,189 @@
     "angry": {
       "label": "Angry",
       "eyes": "res://content/countryball/eyes_angry.png"
+    },
+    "wink": {
+      "label": "Wink",
+      "eyes": "res://content/countryball/eyes_wink.png"
+    },
+    "grinning": {
+      "label": "Grinning",
+      "blink": false,
+      "eyes": "res://content/countryball/eyes_grinning.png"
+    },
+    "laughing": {
+      "label": "Laughing",
+      "blink": false,
+      "eyes": "res://content/countryball/eyes_laughing.png"
+    },
+    "delighted": {
+      "label": "Delighted",
+      "eyes": "res://content/countryball/eyes_delighted.png"
+    },
+    "proud": {
+      "label": "Proud",
+      "eyes": "res://content/countryball/eyes_proud.png"
+    },
+    "smug": {
+      "label": "Smug",
+      "eyes": "res://content/countryball/eyes_smug.png"
+    },
+    "sly": {
+      "label": "Sly",
+      "eyes": "res://content/countryball/eyes_sly.png"
+    },
+    "curious": {
+      "label": "Curious",
+      "eyes": "res://content/countryball/eyes_curious.png"
+    },
+    "doubtful": {
+      "label": "Doubtful",
+      "eyes": "res://content/countryball/eyes_doubtful.png"
+    },
+    "confused": {
+      "label": "Confused",
+      "eyes": "res://content/countryball/eyes_confused.png"
+    },
+    "suspicious": {
+      "label": "Suspicious",
+      "eyes": "res://content/countryball/eyes_suspicious.png"
+    },
+    "squint": {
+      "label": "Squint",
+      "eyes": "res://content/countryball/eyes_squint.png"
+    },
+    "unimpressed": {
+      "label": "Unimpressed",
+      "eyes": "res://content/countryball/eyes_unimpressed.png"
+    },
+    "bored": {
+      "label": "Bored",
+      "blink": false,
+      "eyes": "res://content/countryball/eyes_bored.png"
+    },
+    "sleepy": {
+      "label": "Sleepy",
+      "eyes": "res://content/countryball/eyes_sleepy.png"
+    },
+    "asleep": {
+      "label": "Asleep",
+      "blink": false,
+      "eyes": "res://content/countryball/eyes_asleep.png"
+    },
+    "exhausted": {
+      "label": "Exhausted",
+      "eyes": "res://content/countryball/eyes_exhausted.png"
+    },
+    "high": {
+      "label": "High",
+      "eyes": "res://content/countryball/eyes_high.png"
+    },
+    "dazed": {
+      "label": "Dazed",
+      "eyes": "res://content/countryball/eyes_dazed.png"
+    },
+    "shocked": {
+      "label": "Shocked",
+      "eyes": "res://content/countryball/eyes_shocked.png"
+    },
+    "anschluss": {
+      "label": "Anschluss",
+      "blink": false,
+      "eyes": "res://content/countryball/eyes_anschluss.png"
+    },
+    "derp": {
+      "label": "Derp",
+      "eyes": "res://content/countryball/eyes_derp.png"
+    },
+    "amazed": {
+      "label": "Amazed",
+      "eyes": "res://content/countryball/eyes_amazed.png"
+    },
+    "panic": {
+      "label": "Panic",
+      "eyes": "res://content/countryball/eyes_panic.png"
+    },
+    "horrified": {
+      "label": "Horrified",
+      "eyes": "res://content/countryball/eyes_horrified.png"
+    },
+    "worried": {
+      "label": "Worried",
+      "eyes": "res://content/countryball/eyes_worried.png"
+    },
+    "guilty": {
+      "label": "Guilty",
+      "eyes": "res://content/countryball/eyes_guilty.png"
+    },
+    "pleading": {
+      "label": "Pleading",
+      "eyes": "res://content/countryball/eyes_pleading.png"
+    },
+    "crying": {
+      "label": "Crying",
+      "blink": false,
+      "eyes": "res://content/countryball/eyes_crying.png"
+    },
+    "belgium_crying": {
+      "label": "Belgium crying",
+      "blink": false,
+      "eyes": "res://content/countryball/eyes_belgium_crying.png"
+    },
+    "sobbing": {
+      "label": "Sobbing",
+      "blink": false,
+      "eyes": "res://content/countryball/eyes_sobbing.png"
+    },
+    "side_eye": {
+      "label": "Side-eye",
+      "eyes": "res://content/countryball/eyes_side_eye.png"
+    },
+    "peeking": {
+      "label": "Peeking",
+      "eyes": "res://content/countryball/eyes_peeking.png"
+    },
+    "disgusted": {
+      "label": "Disgusted",
+      "eyes": "res://content/countryball/eyes_disgusted.png"
+    },
+    "shivering": {
+      "label": "Shivering",
+      "blink": false,
+      "eyes": "res://content/countryball/eyes_shivering.png"
+    },
+    "ouch": {
+      "label": "Ouch",
+      "blink": false,
+      "eyes": "res://content/countryball/eyes_ouch.png"
+    },
+    "dead": {
+      "label": "Dead",
+      "blink": false,
+      "eyes": "res://content/countryball/eyes_dead.png"
+    },
+    "annoyed": {
+      "label": "Annoyed",
+      "eyes": "res://content/countryball/eyes_annoyed.png"
+    },
+    "determined": {
+      "label": "Determined",
+      "eyes": "res://content/countryball/eyes_determined.png"
+    },
+    "rage": {
+      "label": "Rage",
+      "eyes": "res://content/countryball/eyes_rage.png"
+    },
+    "seething": {
+      "label": "Seething",
+      "eyes": "res://content/countryball/eyes_seething.png"
+    },
+    "unhinged": {
+      "label": "Unhinged",
+      "eyes": "res://content/countryball/eyes_unhinged.png"
+    },
+    "evil": {
+      "label": "Evil",
+      "eyes": "res://content/countryball/eyes_evil.png"
     }
   },
   "items": {

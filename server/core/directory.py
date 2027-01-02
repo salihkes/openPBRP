@@ -8,9 +8,10 @@ from server.core import config
 FILE = "servers.json"
 SERVER_ID = re.compile(r"[a-z][a-z0-9_]{0,31}")
 # The site answers these paths itself, so no server may be named after them.
-RESERVED_IDS = frozenset({"api", "assets", "observe", "play", "ws"})
+RESERVED_IDS = frozenset({"api", "assets", "observe", "play", "visit", "ws"})
 OWN_SETTINGS = frozenset({
-    "body", "capacity", "default_flag", "locations", "pads", "plugins", "radius", "spawn",
+    "body", "capacity", "default_flag", "engine", "locations", "pads", "plugins", "radius",
+    "spawn", "visitors",
 })
 
 

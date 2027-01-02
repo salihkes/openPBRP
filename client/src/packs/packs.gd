@@ -17,6 +17,8 @@ const LOCAL_CATALOG := "res://content/catalog.json"
 const LOCAL_BLOBS := "res://../server/assets/blobs/"
 const WEB_STORE := "/tmp/packs"
 const NATIVE_STORE := "user://packs"
+# How many files of a pack are judged in one frame.
+const JUDGED_A_FRAME := 24
 
 var _manifest := {}
 var _mounted := {}
@@ -119,19 +121,44 @@ func _mount(id: String) -> bool:
 	return ok
 
 
+# A pack is mounted without replacing: a file the game already has stays the game's own, which
+# matters most for a visitor's pack, whose folders are another game's.
 func _fetch_and_mount(id: String, entry: Dictionary) -> bool:
 	var path := await _stored(id, entry)
 	if path == "":
 		push_error("pack %s could not be fetched" % id)
 		return false
-	var why := Inspector.refusal(path, id, entry["kind"])
+	# Storing, judging and mounting a pack each take their own frames: a pack that comes while
+	# the game is being played does not hold a frame for all three.
+	await get_tree().process_frame
+	var why := await _inspected(path, id, entry)
 	if why != "":
 		push_error("pack %s refused: %s" % [id, why])
 		return false
+	await get_tree().process_frame
 	if not ProjectSettings.load_resource_pack(path, false):
 		return false
 	_mounted[id] = true
 	return true
+
+
+# Why the pack may not be mounted, or "". The mounted packs are read again with each part, as
+# another may have been mounted since.
+func _inspected(path: String, id: String, entry: Dictionary) -> String:
+	var homes: Array = entry.get("homes", [])
+	var at := 0
+	while at >= 0:
+		var beside := Inspector.mounted_beside(id, entry, _manifest.get("packs", {}), _mounted)
+		if beside["refusal"] != "":
+			return beside["refusal"]
+		var part := Inspector.part_refusal(
+				path, id, entry["kind"], homes, beside["homes"], at, JUDGED_A_FRAME)
+		if part["why"] != "":
+			return part["why"]
+		at = part["next"]
+		if at >= 0:
+			await get_tree().process_frame
+	return ""
 
 
 func _stored(id: String, entry: Dictionary) -> String:

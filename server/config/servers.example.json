@@ -8,7 +8,11 @@
     "id": "second",
     "title": "Second Earth",
     "description": "The same map with fewer places and no building.",
-    "settings": {"capacity": 50, "plugins": []},
+    "settings": {
+      "capacity": 50,
+      "plugins": [],
+      "engine": {"lights_per_object": 8, "renderable_lights": 32}
+    },
     "shared": ["countryball", "galaxy", "sky", "sounds", "xr", "font_*"]
   }
 ]

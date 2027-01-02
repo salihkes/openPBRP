@@ -125,6 +125,13 @@ class World:
         player.jump(position, yaw, self.clock())
         self._send_back(player)
 
+    def place(self, player, position, yaw):
+        """Puts a player where they say they already are; False when that is outside the world."""
+        if not self._is_inside(position, player.height_above):
+            return False
+        player.jump(position, yaw, self.clock())
+        return True
+
     def take_to(self, player, place):
         self.teleport(player, place.arrival(), place.yaw)
 
@@ -171,6 +178,7 @@ class World:
             "clock": time.time(),
             "players": [player.record() for player in self.players.values()],
             "plugins": self.plugins.listed(),
+            "required": self.plugins.required(),
             "catalog": self.catalog.keys(),
             "locations": [
                 {"id": spot["id"], "title": spot["title"]} for spot in self.config["locations"]
@@ -212,9 +220,10 @@ class World:
             player.unsaved = False
             self.accounts.save_position(player.id, player.position, player.yaw)
 
-    def _is_inside(self, position):
+    def _is_inside(self, position, height_above=None):
         radius = self.config["radius"]
-        return radius - DEPTH_BELOW <= math.hypot(*position) <= radius + HEIGHT_ABOVE
+        top = radius + (HEIGHT_ABOVE if height_above is None else height_above)
+        return radius - DEPTH_BELOW <= math.hypot(*position) <= top
 
     def _send_back(self, player):
         fields = {"p": list(player.position), "yaw": player.yaw}
@@ -225,7 +234,9 @@ class World:
         if not player.moves.allow(now):
             return
         position = tuple(frame["p"])
-        if self._is_inside(position) and player.can_reach(position, now, self.config["max_speed"]):
+        max_speed = player.max_speed or self.config["max_speed"]
+        is_inside = self._is_inside(position, player.height_above)
+        if is_inside and player.can_reach(position, now, max_speed):
             player.step(position, frame["yaw"], frame["s"], now)
             self._feel_pads(player)
         else:

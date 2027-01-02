@@ -4,6 +4,8 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled,
 	skip_vertex_transform, fog_disabled, shadows_disabled;
 
 #include "res://src/sky/display.gdshaderinc"
+#include "res://src/sky/place.gdshaderinc"
+#include "res://src/sky/web_frame.gdshaderinc"
 #include "res://src/weather/roof_map.gdshaderinc"
 
 const float SPEED_LEVELS = 8.0;
@@ -20,7 +22,7 @@ const float VIEW_ARC = 1.9;
 uniform bool flakes = false;
 // Blowing snow: grains that hop along the ground in the wind instead of falling.
 uniform bool drifting = false;
-// Columns are east, up and south where the viewer stands, in the world frame.
+// Columns are east, up and south where the viewer stands, in the planet's frame.
 uniform mat3 frame = mat3(1.0);
 uniform vec3 origin = vec3(0.0);
 // Size of the wrapped volume in metres and the height of its floor relative to the viewer.
@@ -34,7 +36,8 @@ uniform float fall_shift = 0.0;
 uniform vec3 velocity = vec3(0.0, -8.0, 0.0);
 uniform float amount = 1.0;
 uniform float storm = 0.0;
-// The ground under the viewer as a plane: world normal and distance from the planet centre.
+// The ground under the viewer as a plane of the planet's frame: its normal and its distance
+// from the centre.
 uniform vec4 ground = vec4(0.0, 1.0, 0.0, -1e6);
 uniform float haze = 0.0;
 uniform float sky_light = 0.37;
@@ -86,7 +89,7 @@ void vertex() {
 	vec3 world = origin + frame * local;
 	bool is_covered = is_roofed(world, 0.0);
 	if (is_covered) {
-		world += frame * next_box(-INV_VIEW_MATRIX[2].xyz * frame, roll);
+		world += frame * next_box(turn_to_planet(-INV_VIEW_MATRIX[2].xyz) * frame, roll);
 		is_covered = is_roofed(world, 0.0) || !is_on_roof_map(roof_spot(world - roof_origin));
 	}
 
@@ -104,14 +107,16 @@ void vertex() {
 		world += ground.xyz * (lift - dot(ground.xyz, world) + ground.w);
 	}
 
-	vec3 center = (VIEW_MATRIX * vec4(world, 1.0)).xyz;
+	// The drop's place in view space, in metres whatever the scene's units are.
+	vec3 center = (VIEW_MATRIX * vec4(to_world(world), 1.0)).xyz / planet_unit;
 	vec3 fall = frame * (velocity * vec3(drift_rate, fall_rate, drift_rate));
 	float speed = length(fall);
-	vec3 axis = mat3(VIEW_MATRIX) * (fall / max(speed, 0.001));
+	vec3 axis = mat3(VIEW_MATRIX) * turn_to_world(fall / max(speed, 0.001));
 	grain = vec2(size, tumble);
 	opacity = 0.0;
 	glint = 0.0;
-	forward = clamp(dot(normalize(center), mat3(VIEW_MATRIX) * sun_direction), 0.0, 1.0);
+	forward = clamp(
+		dot(normalize(center), mat3(VIEW_MATRIX) * turn_to_world(sun_direction)), 0.0, 1.0);
 	VERTEX = vec3(0.0, 0.0, 1.0);
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	float range = length(center);
@@ -149,7 +154,7 @@ void vertex() {
 			opacity *= clamp(3.83 * diameter / width, 0.55, 0.90) * (0.83 + 0.16 * flicker);
 			glint = smoothstep(0.61, 1.0, pitch);
 		}
-		VERTEX = center + vec3(offset, 0.0);
+		VERTEX = (center + vec3(offset, 0.0)) * planet_unit;
 	}
 	POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
 }
@@ -179,4 +184,7 @@ void fragment() {
 	ALPHA = mask * opacity;
 	if (ALPHA < 0.002) { discard; }
 	ALBEDO = to_display(color * (ambient * (1.0 + glint * 0.43) + sun_light * phase / PI));
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	ALBEDO = frame_show(ALBEDO);
+#endif
 }

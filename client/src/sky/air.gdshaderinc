@@ -1,6 +1,8 @@
-// The planet's air and its cloud deck as one volume, measured in planet radii (surface = 1.0).
+// The planet's air and clouds as one volume, in the planet's frame and in planet radii.
 
 uniform vec3 sun_direction = vec3(0.0, 1.0, 0.0);
+// The star's colour over that of the Sun, for which every colour here was chosen.
+uniform vec3 sun_tint = vec3(1.0);
 uniform float cloud_phase = 0.0;
 uniform float air_top = 1.56;
 uniform float cloud_base = 1.285;
@@ -198,7 +200,7 @@ vec3 irradiance(float mu, float height) {
 	float column = exp(-nearest / AIR_SCALE_HEIGHT)
 		* inversesqrt(slope * slope + AIR_SCALE_HEIGHT * OPTICAL_HEIGHT_SCALE);
 	column *= 1.0 + 0.85 * smoothstep(0.0, 0.035, down);
-	return vec3(2.05, 2.01, 1.92) * visible * exp(-vec3(0.08, 0.20, 0.42) * column);
+	return vec3(2.05, 2.01, 1.92) * visible * exp(-vec3(0.08, 0.20, 0.42) * column) * sun_tint;
 }
 
 // Two Henyey-Greenstein lobes: a forward silver lining and a soft back-scatter.

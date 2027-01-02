@@ -1,6 +1,7 @@
 # Reads the catalog of shapes, moods and wearable items, and makes any look safe to apply.
 extends RefCounted
 
+const Services := preload("res://src/core/services.gd")
 const MAX_ITEMS := 6
 const MAX_KEY_LENGTH := 32
 const KEY_CHARACTERS := "abcdefghijklmnopqrstuvwxyz0123456789_"
@@ -47,7 +48,7 @@ static func item(id: String) -> Dictionary:
 
 
 static func default_look() -> Dictionary:
-	var stated: Variant = Packs.catalog().get("default_look")
+	var stated: Variant = _catalog().get("default_look")
 	return _clean(stated if stated is Dictionary else {}, PLAIN_LOOK)
 
 
@@ -107,12 +108,18 @@ static func is_spelled_with(text: String, allowed: String) -> bool:
 
 
 static func _is_offered(spec: Variant) -> bool:
-	return spec is Dictionary and is_key(spec.get("pack")) and Packs.has_pack(spec["pack"])
+	if not spec is Dictionary or not is_key(spec.get("pack")):
+		return false
+	return Services.packs().has_pack(spec["pack"])
 
 
 static func _section(name: String) -> Dictionary:
-	var section: Variant = Packs.catalog().get(name)
+	var section: Variant = _catalog().get(name)
 	return section if section is Dictionary else {}
+
+
+static func _catalog() -> Dictionary:
+	return Services.packs().catalog()
 
 
 static func _clean(look: Dictionary, base: Dictionary) -> Dictionary:

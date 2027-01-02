@@ -1,9 +1,11 @@
-# Rain, snow, blowing snow and ground splashes around the viewer, falling toward the planet.
+# Rain, snow, blowing snow and ground splashes around the viewer, in the planet's frame.
 extends Node3D
 
 const Quality := preload("res://src/sky/quality.gd")
+const Place := preload("res://src/sky/place.gd")
 const Frame := preload("res://src/planet/surface_frame.gd")
 const RoofMap := preload("res://src/weather/roof_map.gd")
+const WebFrame := preload("res://src/sky/web_frame.gd")
 const FALLING := preload("res://src/weather/precipitation.gdshader")
 const SPLASH := preload("res://src/weather/splash.gdshader")
 # Drops, flakes, blown grains and splashes drawn at full intensity for each quality tier.
@@ -33,6 +35,7 @@ var _splashes: MultiMeshInstance3D
 var _travel := Vector3.ZERO
 var _shift := {}
 var _last_eye := Vector3.INF
+var _placed := Transform3D.IDENTITY
 var _roofs: RoofMap
 var _ground: Node3D
 var _ground_age := INF
@@ -74,6 +77,7 @@ func rebuild(tier: int) -> void:
 # wx is the weather where the viewer stands and light what _light_on_drops gives. shelter, from
 # 0 to 1, thins what falls only where the map of roofs does not reach.
 func update(delta: float, eye: Vector3, wx: Dictionary, light: Dictionary, shelter: float) -> void:
+	_follow_place()
 	var is_mapped := _roofs != null and _roofs.covers(eye, REACH)
 	var exposure := 1.0 if is_mapped else 1.0 - shelter
 	var up := eye.normalized()
@@ -99,6 +103,17 @@ func update(delta: float, eye: Vector3, wx: Dictionary, light: Dictionary, shelt
 	_splash(wx.rain * exposure, frame, light)
 
 
+# Tells the shaders where the planet now sits in the scene.
+func _follow_place() -> void:
+	var placed := Place.frame(self)
+	if placed == _placed:
+		return
+	_placed = placed
+	for node in get_children():
+		if node is MultiMeshInstance3D and not node.is_queued_for_deletion():
+			Place.tell(node.material_override, placed)
+
+
 func _emitter(title: String, count: int, shader: Shader) -> MultiMeshInstance3D:
 	var quad := QuadMesh.new()
 	var mesh := MultiMesh.new()
@@ -113,6 +128,9 @@ func _emitter(title: String, count: int, shader: Shader) -> MultiMeshInstance3D:
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	material.render_priority = DRAW_ORDER
+	WebFrame.tell(material)
+	if _placed != Transform3D.IDENTITY:
+		Place.tell(material, _placed)
 	node.material_override = material
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visible = false

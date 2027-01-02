@@ -148,6 +148,8 @@ func advance(delta: float) -> void:
 	if _planet == null:
 		return
 	var step := minf(delta, LONGEST_STEP)
+	var start := global_position
+	_ride()
 	var before := global_position
 	var intent := _intent()
 	_swimming = _is_deep(_up(), before.length())
@@ -160,8 +162,18 @@ func advance(delta: float) -> void:
 	_pose()
 	_animate(before, step)
 	Game.report_move(global_position, heading(), state_bits())
-	if not before.is_equal_approx(global_position):
+	if not start.is_equal_approx(global_position):
 		moved.emit()
+
+
+# Decks that moved take whoever stands on them along: a lift, a ship.
+func _ride() -> void:
+	var taken: Vector3 = _ground.carried(global_position)
+	if taken.is_equal_approx(global_position):
+		return
+	var up := _up()
+	global_position = taken
+	_carry(up, _up())
 
 
 func _up() -> Vector3:
@@ -249,8 +261,12 @@ func _blend(moving: bool, delta: float) -> float:
 	return 1.0 - exp(-rate * delta)
 
 
-# Where a step of travel ends: walls stop the part of it that runs into them.
+# Where a step of travel ends: walls stop the part of it that runs into them. On decks their
+# own plan says where it ends.
 func _slide(from: Vector3, up: Vector3, travel: Vector3) -> Vector3:
+	var on_decks: Variant = _ground.step_on_decks(from, from + travel)
+	if on_decks is Vector3:
+		return on_decks
 	for attempt in SLIDE_PASSES:
 		var length := travel.length()
 		if length < STILL:

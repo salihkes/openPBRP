@@ -103,7 +103,8 @@ async def blob(request):
     name = request.match_info["name"]
     if not BLOB_NAME.fullmatch(name):
         raise web.HTTPNotFound()
-    path = _inside(request.app[STATE].blobs, name)
+    state = request.app[STATE]
+    path = _inside(state.blobs, name) or _inside(state.received.folder, name)
     if path is None:
         raise web.HTTPNotFound()
     return _file(path, FOREVER)

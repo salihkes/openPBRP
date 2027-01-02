@@ -43,4 +43,5 @@ def _entry(state):
         "capacity": state.config["capacity"],
         "building": BUILDING in state.plugins.loaded,
         "music": state.music,
+        "engine": state.config["engine"],
     }

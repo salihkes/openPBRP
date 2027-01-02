@@ -2,6 +2,7 @@
 extends Node
 
 const Controls := preload("res://src/core/controls.gd")
+const EngineStart := preload("res://src/core/engine_start.gd")
 const UiTheme := preload("res://src/ui/ui_theme.gd")
 const WebInput := preload("res://src/ui/web_input.gd")
 const ServerList := preload("res://src/ui/server_list.gd")
@@ -23,9 +24,11 @@ var _layer: CanvasLayer
 var _screen: Control
 var _world: Node
 var _music := LoadingMusic.new()
+var _engine := EngineStart.new()
 
 
 func _ready() -> void:
+	_engine.report()
 	Controls.install()
 	WebInput.install(get_tree())
 	get_tree().root.theme = UiTheme.make()
@@ -58,11 +61,17 @@ func _show(screen: Control) -> void:
 func _show_servers() -> void:
 	_music.stop()
 	var list := ServerList.new()
-	list.chosen.connect(_visit)
+	list.awaited = _engine.take_heading()
+	list.chosen.connect(_visit.bind(list))
 	_show(list)
 
 
-func _visit(server: Dictionary) -> void:
+# A server that asks of the engine what only a start of the engine gives is gone to by starting
+# the engine again; the list then chooses that server by itself.
+func _visit(server: Dictionary, list: ServerList) -> void:
+	if _engine.restarts_for(server):
+		list.open(server)
+		return
 	Net.path = server["path"]
 	Flags.change_server()
 	_music.begin(server["music"])

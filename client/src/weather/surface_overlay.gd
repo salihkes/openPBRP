@@ -1,10 +1,13 @@
-# Lays one shared overlay of snow and rainwater over what is placed on the planet near the viewer.
+# Lays one shared overlay of snow and rainwater over what stands on the planet near the viewer.
 extends Node3D
 
 const Quality := preload("res://src/sky/quality.gd")
+const Place := preload("res://src/sky/place.gd")
+const WebFrame := preload("res://src/sky/web_frame.gd")
 const FULL := preload("res://src/weather/surface_overlay.gdshader")
 const LITE := preload("res://src/weather/surface_overlay_lite.gdshader")
 const RoofMap := preload("res://src/weather/roof_map.gd")
+const Lamps := preload("res://src/planet/lamps.gd")
 const TownOverlay := preload("res://src/weather/town_overlay.gd")
 const PLACEMENTS := "Placements"
 const DISTRICTS := "Districts"
@@ -20,9 +23,12 @@ const ROOF_PROBES := [Vector2(0.5, 0.5), Vector2(0.2, 0.2), Vector2(0.8, 0.2), V
 	Vector2(0.8, 0.8)]
 const ROOF_REACH := 60.0
 const PROBE_LIFT := 0.3
-const WORLD_LAYER := 1
 
 var roofs := RoofMap.new()
+# The physics layers of what counts as a roof.
+var world_layers := 1: set = _set_world_layers
+# The Environment whose fog lies over the scene; null means the one the scene's world has.
+var environment: Environment
 
 var _material := ShaderMaterial.new()
 var _placements: Node
@@ -33,9 +39,13 @@ var _indoors := {}
 var _is_stale := true
 var _cursor := 0
 var _is_showing := false
+var _placed := Transform3D.IDENTITY
+var _unit := 1.0
 
 
 func _ready() -> void:
+	WebFrame.tell(_material)
+	Lamps.tell(_material)
 	roofs.setup(_material)
 	add_child(roofs)
 
@@ -59,7 +69,7 @@ func set_ground(planet: Node3D) -> void:
 
 # wx is the weather where the viewer stands, with wetness and snow_cover.
 func update(eye: Vector3, clock: float, wx: Dictionary, tier: int) -> void:
-	_material.shader = LITE if tier == Quality.LOW else FULL
+	_material.shader = Lamps.lit(LITE if tier == Quality.LOW else FULL)
 	var was_showing := _is_showing
 	# Dry clear weather dresses nothing, so it costs nothing.
 	_is_showing = maxf(maxf(wx.snow_cover, wx.wetness), wx.rain) > WORTH_SHOWING
@@ -72,18 +82,37 @@ func update(eye: Vector3, clock: float, wx: Dictionary, tier: int) -> void:
 	_material.set_shader_parameter("wetness", wx.wetness)
 	_material.set_shader_parameter("rain", wx.rain)
 	_material.set_shader_parameter("ring_time", fposmod(clock, RING_TIME_WRAP))
+	_follow_place()
 	_match_fog()
 	roofs.update(eye)
-	_town.update(eye, REACH[tier])
+	# What is placed is measured against the viewer in the scene's space.
+	var scene_eye := _placed * eye
+	_town.update(scene_eye, REACH[tier])
 	if _placements == null:
 		return
 	if _is_stale and _is_settled():
 		_collect()
-	_dress_some(eye, REACH[tier])
+	_dress_some(scene_eye, REACH[tier] * _unit)
+
+
+# Takes up where the planet now sits in the scene.
+func _follow_place() -> void:
+	var placed := Place.frame(self)
+	if placed == _placed:
+		return
+	_placed = placed
+	_unit = Place.unit(placed)
+	Place.tell(_material, placed)
+
+
+func _set_world_layers(layers: int) -> void:
+	world_layers = layers
+	roofs.world_layers = layers
+	roofs.mark_stale()
 
 
 func _match_fog() -> void:
-	var air := get_world_3d().environment
+	var air := environment if environment != null else get_world_3d().environment
 	var is_foggy := air != null and air.fog_enabled
 	_material.set_shader_parameter("haze", air.fog_density if is_foggy else 0.0)
 	if is_foggy:
@@ -131,7 +160,8 @@ func _collect_under(node: Node) -> void:
 		_collect_under(child)
 
 
-# Looks at the next few surfaces: those within reach and under open sky wear the overlay.
+# Looks at the next few surfaces: those within reach and under open sky wear the overlay. The
+# viewer and the reach are in the scene's space and units.
 func _dress_some(eye: Vector3, reach: float) -> void:
 	for i in mini(SURFACES_PER_FRAME, _surfaces.size()):
 		_cursor = (_cursor + 1) % _surfaces.size()
@@ -162,9 +192,9 @@ func _is_indoors(surface: GeometryInstance3D) -> bool:
 	for probe: Vector2 in ROOF_PROBES:
 		var top := box.position + Vector3(box.size.x * probe.x, box.size.y, box.size.z * probe.y)
 		var from: Vector3 = surface.global_transform * top
-		var up := from.normalized()
+		var up := (from - _placed.origin).normalized()
 		var ray := PhysicsRayQueryParameters3D.create(
-			from + up * PROBE_LIFT, from + up * ROOF_REACH, WORLD_LAYER)
+			from + up * (PROBE_LIFT * _unit), from + up * (ROOF_REACH * _unit), world_layers)
 		if space.intersect_ray(ray).is_empty():
 			covered = false
 			break

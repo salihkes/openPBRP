@@ -11,6 +11,7 @@ const Pads := preload("res://src/planet/pads.gd")
 const Foundation := preload("res://src/planet/foundation.gd")
 const Footprint := preload("res://src/planet/footprint.gd")
 const Budget := preload("res://src/core/frame_budget.gd")
+const WebSurface := preload("res://src/sky/web_surface.gd")
 const META_CURVE := &"curve"
 const META_PAD := &"pad"
 const META_PAD_FALLOFF := &"pad_falloff"
@@ -146,6 +147,7 @@ func _adopt_later(child: Node) -> void:
 
 func _adopt(child: Node3D) -> void:
 	if is_instance_valid(child):
+		WebSurface.dress(child)
 		refresh(child)
 
 

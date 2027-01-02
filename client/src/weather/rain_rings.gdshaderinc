@@ -31,19 +31,19 @@ vec2 ring_slope(vec2 cells, vec2 cells_dx, vec2 cells_dy, float time, float rain
 		* (1.0 - smoothstep(width, width * 3.0, footprint));
 }
 
-// The two world axes that lie flattest against a surface facing up.
+// The two axes of the planet's frame that lie flattest against a surface facing up.
 vec2 ring_plane(vec3 p, vec3 up) {
 	vec3 a = abs(up);
 	return a.x > a.y && a.x > a.z ? p.zy : (a.y > a.z ? p.xz : p.xy);
 }
 
-// The view-space normal tilted by rings. up points away from the planet's centre; water is
-// the standing water there and rain the rate falling, each 0 to 1.
-vec3 rain_ring_normal(vec3 world_position, vec3 view_position, vec3 up, vec3 normal,
+// The view-space normal tilted by rings. planet_position and up are in the planet's frame,
+// view_position is in metres; water and rain are 0 to 1.
+vec3 rain_ring_normal(vec3 planet_position, vec3 view_position, vec3 up, vec3 normal,
 		float water, float rain, float time) {
 	float strength = water * sqrt(rain);
 	if (strength < 0.003) { return normal; }
-	vec2 cells = ring_plane(world_position, up) * RING_CELLS_PER_METRE;
+	vec2 cells = ring_plane(planet_position, up) * RING_CELLS_PER_METRE;
 	vec2 slope = ring_slope(cells, dFdx(cells), dFdy(cells), time, rain);
 	vec3 dx = dFdx(view_position);
 	vec3 dy = dFdy(view_position);

@@ -71,13 +71,132 @@ players, map, looks and positions. The first entry is the main server and is set
 | --- | --- |
 | `id` | lowercase letters, digits and underscores; it starts the server's addresses |
 | `title`, `description` | what the list of servers shows |
-| `settings` | its own `body`, `radius`, `spawn`, `locations`, `pads`, `capacity`, `default_flag` and `plugins` |
-| `shared` | which packs besides its map it offers, `*` allowed; left out, all of them |
+| `settings` | its own `body`, `radius`, `spawn`, `locations`, `pads`, `capacity`, `default_flag`, `plugins`, `visitors` and `engine` |
+| `shared` | which packs besides its map it offers, `*` allowed; left out, all of them but those taken from another game |
 | `exclude` | files in its map's folder that stay out of the pack, `*` allowed |
 
 Its own files go in `server/assets/worlds/<id>/`: `flags/`, optionally `loading.mp3`, a song
 played from sign-in until the world is ready, and optionally `morphs.json`, which turns its flags
 into drawn balls: `{"<flag>": {"label": "...", "shape": "ball", "eyes": true, "paper": false}}`.
+
+### What a server asks of the engine
+
+A few settings the engine reads only when it starts. A server whose content needs other values
+than the engine's own says so under `engine`: the main server in `server.json`, a further one
+under `settings` in `servers.json`.
+
+```json
+"engine": {"lights_per_object": 32, "renderable_lights": 64}
+```
+
+| Key | What it says | Engine's own | Most |
+| --- | --- | --- | --- |
+| `lights_per_object` | how many lights may light one mesh | 8 | 64 |
+| `renderable_lights` | how many lights may be drawn in one picture | 32 | 128 |
+
+Each is a whole number in its range; anything else, or any other key, stops the server when it
+starts. A server that says nothing gets the engine's own values. A map lit with more lights per
+mesh looks different, so ask only for a server whose content was made for it.
+
+In a browser the page starts the engine with what the server picked last asks. Picking a server
+that asks otherwise starts the engine again and goes straight to that server: the player stays
+signed in and keeps what was downloaded. The native client is not started again; to run it with
+a server's values, start it from the folder `tools/dev/engine_twin.py <id>` prints:
+
+```sh
+"$GODOT" --path "$(.venv/bin/python tools/dev/engine_twin.py SERVER)" -- --server=http://127.0.0.1:2053
+```
+
+The settings are listed in four places that tests keep in step: `engine` in
+`protocol/messages.json`, `server/config/server.example.json`,
+`client/src/core/engine_start.gd` and `web/shell/engine_start.js`.
+
+### A server whose every lamp lights
+
+The engine lights a mesh with a few of the lamps that reach its box, and a picture with a few
+of those in sight, so a map with many lamps is lit differently from place to place and from one
+renderer to another. A server may ask that its map's lamps light by the game's own shaders
+instead: every surface is then lit by every lamp that reaches it, the same under every renderer.
+It says so in a `lighting.json` beside its `sky.json`, which goes into its signed manifest:
+
+```json
+{"lamps": "every"}
+```
+
+| Value | What it says |
+| --- | --- |
+| `every` | each lamp lights all it reaches, from however far it is seen |
+| `near` | as `every`, but each lamp fades out far from the viewer where the map gave it a fade |
+
+A server that says nothing leaves its lamps to the engine. Lamps that cast shadows, lamps a
+player builds and lightning stay the engine's in any case. What another game's own shaders draw
+(a visitor's body or ship) is lit by engine lights put at the lamps nearest it, up to 32 each
+and 56 in all, so such a server also asks the engine for at least
+`{"lights_per_object": 32, "renderable_lights": 64}`.
+
+On such a server the settings window offers "Light lamps only near me", off unless the player
+ticks it: it uses `near` on that player's device alone. The shaders the lamps are summed by are
+made behind the loading screen, from the materials of the pieces around the place of arrival
+(those of the nearest piece when none is in reach), so that no frame of the world waits for them.
+
+### Visitors from another game
+
+A server may let in the players of another game. List each game under `visitors` with a short
+mark and the file, in `server/config/`, of the public key its passes are signed with:
+
+```json
+"visitors": [{"mark": "other", "key": "visitors_other.pub"}]
+```
+
+The other game's server signs a short-lived pass for its player, who presents it at `/visit` and
+plays here as `Name@other`, a name no account can register. They get an account of their own on
+the first visit, so bans, mutes and saved positions work for them as for anyone. The pass is
+described under `sockets` in `protocol/messages.json`. A server that lists no game has no
+`/visit` address.
+
+What a visitor brings, a starship for one, is drawn by their own game's code. That game builds
+the code into one pack, its files at its own paths, and this site takes the pack in as it is:
+
+```sh
+tools/build/packs.sh --take=other_ships=/path/to/ships.pck \
+    --homes=galaxy/,source/,assets/audio/weapons/ heritage
+```
+
+`--take` names the pack and gives the file's whole path; `--homes` lists the folders its files are
+in. The pack is checked as a client will check it, copied unchanged and listed as a `visitor`
+pack. No other pack is built unless `--only` names it, and later builds keep the pack for as long
+as its file is there. Only a server whose `shared` names it offers it.
+
+A game may bring more than one pack, fetched apart so that a player downloads only what is
+there to see. Two packs that keep files in the same folder must say so: `--beside=other_ships`,
+given with `--take`, lists the new pack and `other_ships` beside each other in the signed list. A
+client mounts a second pack into a folder only beside a pack listed so, and never a file the
+first one brought; the build refuses two such packs that hold the same file.
+
+A pack taken this way goes stale when the other game's files change. Where this machine has
+that game's project, `server/config/visitor_sources.json` (`{"other_bodies": "/path/to/the/game"}`,
+ignored by git) names it, and every `packs.sh` run ends by comparing each such pack with the
+project file by file: a pack that is older is said in a warning nothing scrolls away, and the run
+ends with status 1 (`tools/build/visitor_sources.py`).
+
+A visitor a plugin draws with their own game's code is left to it: the plugin's client half
+calls `players.show_elsewhere(id, true)`, and no ball stands for that player. It shows them
+exactly where a ball would be shown: `players.is_shown_at(place)` says so for any point, by
+the one distance this game shows its players from (`players.shown_range()`). Once it draws
+them it names the node that stands where they are, `players.stand_elsewhere(id, node)`: what
+the game sounds where a player stands, their speech, it then sounds there.
+
+What a plugin brings may be solid. The world's own shapes answer on one physics layer
+(`Services.world_layer`); everything that asks what is solid asks `client/src/core/solids.gd`,
+which adds to that layer whatever was given since: `Solids.give(name, walls, cover, decks)`
+and `Solids.take_away(name)`. `walls` are the layers of shapes that stop whoever walks
+(`client/src/character/ground.gd`); `cover` those of shapes that only keep the weather off
+and stop a sight line (the weather's roofs, the camera, name tags); `decks` is an object for
+floors and walls that are a plan and not shapes, and for what carries whoever stands on it:
+the player's own controller asks it where a step ends and where it has been taken
+(`carry` and `walk`, described in `solids.gd`). `Solids.mark_moved()` says that something
+given has moved, so that the weather draws its map of roofs again.
+
 The main server may have the same `loading.mp3` and `morphs.json` in `server/assets/`.
 
 ### Places to go to
@@ -159,8 +278,12 @@ tools/build/packs.sh
 
 A plugin has a server half in `server/plugins/<id>/` and may have a client half in
 `client/plugins/<id>/`. None runs unless its id is listed under `plugins` in
-`server/config/server.json`; `server/plugins/README.md` describes what a plugin may do. The
-building tools (`build`) are the first one.
+`server/config/server.json`; `server/plugins/README.md` describes what a plugin may do.
+
+Plugins are not part of this repository. Each is put in place as those two folders, with the
+tests and tools that belong to it alone: `server/tests/test_plugin_<id>.py`,
+`client/tests/<id>/`, and for `life` its bake tools under `tools/bake/` and `tools/run/life.sh`.
+The game runs, and its own tests pass, with no plugin present.
 
 ## Security in short
 
@@ -171,6 +294,12 @@ building tools (`build`) are the first one.
 - Every message and request body is validated against `protocol/messages.json` before use.
 - The list of content packs is signed. The client checks the signature, each pack's SHA-256, and
   refuses any data pack that holds a script or a file outside its own folder.
+- A `visitor` pack, another game's code, is mounted only in the folders its signed entry names.
+  None may be a folder this game has, or be in or around `src/`, `plugins/`, `content/`, `data/`,
+  `addons/`, `tests/`, `tools/` or `.godot/`, or a folder of another visitor pack unless the
+  signed list names the two `beside` each other. It may hold scripts, shaders, json, text,
+  sounds, and what its own scripts read as bytes: pictures (png, jpg, webp), models (glb) and
+  saved shapes (res) that hold no script. No file of it takes the place of one the game has.
 - The signing key (`server/config/manifest_key.pem`) stays on the build machine.
 
 ## Moderation

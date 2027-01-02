@@ -5,6 +5,7 @@ extends Node3D
 const Cube := preload("res://src/planet/cube_sphere.gd")
 const Tiles := preload("res://src/planet/tiles.gd")
 const Volumes := preload("res://src/planet/volumes.gd")
+const Lamps := preload("res://src/planet/lamps.gd")
 const SHADER := preload("res://src/planet/terrain.gdshader")
 const SHADER_WITH_VOLUMES := preload("res://src/planet/terrain_with_volumes.gdshader")
 const VOLUME_SHADER := preload("res://src/planet/volume.gdshader")
@@ -251,7 +252,8 @@ func _new_patch(patch_key: int, face: int, level: int, x: int, y: int) -> MeshIn
 
 func _material(shader: Shader) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
-	material.shader = shader
+	material.shader = Lamps.lit(shader)
+	Lamps.tell(material)
 	material.set_shader_parameter("grain_map", _grain)
 	for parameter: StringName in _shared:
 		material.set_shader_parameter(parameter, _shared[parameter])

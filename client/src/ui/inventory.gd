@@ -3,6 +3,7 @@ extends PanelContainer
 
 signal close_requested
 
+const Services := preload("res://src/core/services.gd")
 const UiTheme := preload("res://src/ui/ui_theme.gd")
 const FontCoverage := preload("res://src/ui/font_coverage.gd")
 const Looks := preload("res://src/ui/looks.gd")
@@ -51,7 +52,7 @@ var _grid_scroll: ScrollContainer
 var _page_label: Label
 var _search := LineEdit.new()
 # Whether this server offers drawn balls to choose from rather than flags.
-var _has_morphs := Packs.catalog().has("morphs")
+var _has_morphs: bool = Services.packs().catalog().has("morphs")
 var _filter := OptionButton.new()
 var _filter_key := ALL_ITEMS
 var _previous: BaseButton
@@ -348,4 +349,4 @@ func _use(id: String) -> void:
 		_status.text = TOO_MANY % Catalog.MAX_ITEMS
 		return
 	_status.text = "Updating your look…"
-	Game.wear(look)
+	Services.game().wear(look)

@@ -8,6 +8,7 @@ signal sign_out_failed
 const Account := preload("res://src/ui/account.gd")
 const GameSlider := preload("res://src/ui/slider.gd")
 const WebForm := preload("res://src/ui/web_form.gd")
+const Lamps := preload("res://src/planet/lamps.gd")
 const WIDTH := 704.0
 const COLUMN_WIDTH := 300.0
 const ROW_GAP := 6
@@ -24,6 +25,7 @@ const DISTANCES := {
 	"detail_download": ["Download building details within", Vector3(20.0, 150.0, 5.0)],
 	"room_download": ["Download interiors within", Vector3(5.0, 100.0, 5.0)],
 	"draw_distance": ["Draw details up to", Vector3(20.0, 300.0, 10.0)],
+	"players_distance": ["Show other players up to", Vector3(50.0, 2000.0, 50.0)],
 }
 const FOLLOWING := "%s %d m"
 const CUSTOM := "%s %d m (your choice)"
@@ -112,6 +114,11 @@ func _add_distances(column: Control) -> void:
 	_add_distance(column, "room_download")
 	column.add_child(_tick("draw_limited", "Limit how far details are drawn"))
 	_add_distance(column, "draw_distance")
+	column.add_child(_tick("players_limited", "Limit how far players are shown"))
+	_add_distance(column, "players_distance")
+	# Only a server whose every lamp lights has lamps to light near the player alone.
+	if Lamps.asks_every():
+		column.add_child(_tick("lamps_near", "Light lamps only near me"))
 	_follow = UiTheme.button("Match the graphics setting", Settings.follow_quality)
 	_follow.name = "FollowQuality"
 	column.add_child(_follow)

@@ -9,6 +9,7 @@ signal water_surface_added(surface: MeshInstance3D)
 signal terrain_parameter_changed(parameter: StringName, value: Variant)
 
 const Frame := preload("res://src/planet/surface_frame.gd")
+const PlanetSpace := preload("res://src/core/planet_space.gd")
 const Tiles := preload("res://src/planet/tiles.gd")
 const Terrain := preload("res://src/planet/terrain.gd")
 const Water := preload("res://src/planet/water.gd")
@@ -70,6 +71,7 @@ func _ready() -> void:
 	_terrain.load_ground(folder)
 	_rescale()
 	_viewer = spawn_transform().origin
+	PlanetSpace.fit_lights(self, self)
 
 
 func _process(_delta: float) -> void:

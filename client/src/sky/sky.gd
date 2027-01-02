@@ -1,7 +1,14 @@
-# The sky, sun, clouds and air around the planet. Day and night come from the sun vector alone.
+# The sky, sun, clouds and air around the planet; directions are in the planet's frame (place.gd).
 extends Node3D
 
 const Quality := preload("res://src/sky/quality.gd")
+const Place := preload("res://src/sky/place.gd")
+const WebFrame := preload("res://src/sky/web_frame.gd")
+const WebGuest := preload("res://src/sky/web_guest.gd")
+const WebSky := preload("res://src/sky/web_sky.gd")
+const WebLamps := preload("res://src/sky/web_lamps.gd")
+# Loaded only where light stays linear: its script names classes the web's engine lacks.
+const WEB_GLOW := "res://src/sky/web_glow.gd"
 const DOME := preload("res://src/sky/sky_dome.gdshader")
 const DOME_LITE := preload("res://src/sky/sky_dome_lite.gdshader")
 const AERIAL := preload("res://src/sky/aerial.gdshader")
@@ -9,6 +16,7 @@ const AERIAL_LITE := preload("res://src/sky/aerial_lite.gdshader")
 const AERIAL_PEAKS := preload("res://src/sky/aerial_peaks.gdshader")
 const AERIAL_LITE_PEAKS := preload("res://src/sky/aerial_lite_peaks.gdshader")
 const RADIANCE := preload("res://src/sky/sky_radiance.gdshader")
+const FRAME_START := preload("res://src/sky/web_frame_start.gdshader")
 const CLOUD_SHAPE := "res://content/sky/cloud_shape.res"
 const CLOUD_EROSION := "res://content/sky/cloud_erosion.res"
 
@@ -44,16 +52,25 @@ const SUNRISE_SINE := -0.0145
 const SUN_ENERGY := 1.62
 const SUN_ENERGY_IN_SPACE := 1.38
 const SUN_IN_SPACE := Color(1.0, 0.96, 0.90)
+# The Sun's angular radius seen from Earth, in radians: the size the disc is drawn for.
+const SUN_ANGULAR_RADIUS := 0.00465
+# Only a body at least this wide, in radians, lights the night as a moon; planets are points.
+const MOON_FLOOR := 0.001
 const SHADOW_DISTANCE := 90.0
 const MAX_BODIES := 8
 const POINT_BODY_BRIGHTNESS := 1.6
 const NIGHT_FILL := 0.40
 const NIGHT_AMBIENT := 0.48
 const FOG_PER_METRE := 0.025
+const FOG_SUN_SCATTER := 0.1
+# The draw order no blended pass comes before.
+const FIRST_BLENDED := -128
 const SNOW_HAZE_PER_METRE := 0.04
 const FLASH_AMBIENT := 2.4
 const LIGHT_OFF_BELOW := 0.004
 const RADIANCE_SIZE := Sky.RADIANCE_SIZE_64
+# The renderer that adds a shadowed light after display encoding; see _shadowed_share.
+const ENCODED_LIGHT_SUM := "gl_compatibility"
 
 # Colours by the sun's elevation in degrees, highest first.
 const SUN_STOPS := [
@@ -92,35 +109,63 @@ const ZENITH_STOPS := [
 	[-12.0, Color(0.012, 0.02, 0.06)],
 	[-24.0, Color(0.004, 0.007, 0.02)],
 ]
-# Tone values for the web renderer: exposure in red, sky strength in green.
+# Tone values by the sun's elevation: exposure in red, sky strength in green.
 const TONE_STOPS := [
 	[12.0, Color(0.78, 0.65, 0.0)],
 	[0.0, Color(0.95, 0.85, 0.0)],
 	[-12.0, Color(1.18, 1.0, 0.0)],
 ]
 
-# Unit vector in the world frame pointing to the sun.
+# Unit vector in the planet's frame pointing to the sun.
 var sun_direction := Vector3.UP
-# Rotation taking celestial directions into the world frame.
+# The star's colour outside the air and its angular radius in radians. The sky's own colours are
+# the Sun's, so another star only tints them by how it differs.
+var sun_color := SUN_IN_SPACE
+var sun_angular_radius := SUN_ANGULAR_RADIUS
+# Rotation taking celestial directions into the planet's frame.
 var star_basis := Basis.IDENTITY
 # North pole of the Milky Way in the celestial frame.
 var galactic_pole := Vector3(-0.198, 0.456, -0.868)
 var forced_quality := Quality.UNFORCED
 # 0 at night to 1 by day where the viewer stands.
 var daylight := 1.0
+# Set before setup() by a scene with a WorldEnvironment of its own, as only the first in a tree
+# applies: the scene then shows `environment` in its own.
+var is_hosted := false
+# The fog, ambient light, exposure, glow and reflections of this sky, kept up to date.
+var environment: Environment
+# The node that shows `environment`; null when hosted.
 var world_environment: WorldEnvironment
 var sun: DirectionalLight3D
 var moonlight: DirectionalLight3D
 
 var _radius := 0.0
 var _tall_peaks := false
+# The viewer in the planet's frame.
 var _eye := Vector3.ZERO
+var _placed := Transform3D.IDENTITY
+var _turn := Basis.IDENTITY
+var _unit := 1.0
+var _sums_encoded_light := false
+# For a renderer that sums light linearly: the sun's colour and energy as the web has them.
+var _web_sun_color := Color.BLACK
+var _web_sun_energy := 0.0
+# What the reflection sky was last drawn with.
+var _radiance_given := {}
 var _weather: Node
 var _tier := Quality.UNFORCED
 var _dome: MeshInstance3D
 var _aerial: MeshInstance3D
 var _dome_material := ShaderMaterial.new()
 var _aerial_material := ShaderMaterial.new()
+var _frame_start_material := ShaderMaterial.new()
+# The viewport whose edges are drawn as the web draws them, and how it smoothed them before.
+var _plain_viewport: Viewport
+var _smoothing := []
+# Whether the web's frame glows at this quality, and web_glow.gd's effect that works that
+# glow out where light stays linear. It is left untyped: see WEB_GLOW.
+var _glows := false
+var _glow = null
 var _radiance_material := ShaderMaterial.new()
 var _radiance_key := PackedInt32Array()
 var _calm_weather: ImageTexture
@@ -129,6 +174,24 @@ var _moon := {}
 
 func _ready() -> void:
 	Quality.watch(self, _apply_tier)
+	if WebFrame.is_needed():
+		WebLamps.watch(get_tree())
+
+
+func _exit_tree() -> void:
+	WebFrame.withdraw(self)
+	WebGuest.restore()
+	_smooth_edges_again()
+	_glow_in(null)
+
+
+func _notification(what: int) -> void:
+	# Stopped and hidden, this sky has nothing to say of the frame that is shown.
+	if what == NOTIFICATION_DISABLED or what == NOTIFICATION_VISIBILITY_CHANGED:
+		if is_inside_tree() and not can_process() and not is_visible_in_tree():
+			WebFrame.withdraw(self)
+			_smooth_edges_again()
+			_glow_in(null)
 
 
 func setup(planet_radius: float, tall_peaks := false) -> void:
@@ -140,17 +203,21 @@ func setup(planet_radius: float, tall_peaks := false) -> void:
 	_apply_tier()
 
 
+# The camera's position in the scene.
 func set_viewer(camera_position: Vector3) -> void:
-	_eye = camera_position
+	_eye = Place.frame(self).affine_inverse() * camera_position
 
 
 func set_weather(weather: Node) -> void:
 	_weather = weather
+	if is_hosted:
+		weather.set(&"environment", environment)
 	for material: ShaderMaterial in [_dome_material, _aerial_material]:
 		material.set_shader_parameter("weather_field", weather.field_texture())
 
 
-# Each body: {name, direction, angular_radius, color, phase, sun_side}.
+# Each body: {name, direction, angular_radius, color, phase, sun_side}, directions in the
+# planet's frame.
 func set_bodies(bodies: Array) -> void:
 	var places := PackedVector4Array()
 	var colors := PackedVector4Array()
@@ -164,7 +231,7 @@ func set_bodies(bodies: Array) -> void:
 		places.append(Vector4(toward.x, toward.y, toward.z, radius))
 		colors.append(Vector4(color.r, color.g, color.b, point))
 		sun_sides.append(_sun_side(body, toward))
-		if _moon.is_empty() or radius > _moon.angular_radius:
+		if radius >= MOON_FLOOR and (_moon.is_empty() or radius > _moon.angular_radius):
 			_moon = body
 	places.resize(MAX_BODIES)
 	colors.resize(MAX_BODIES)
@@ -180,6 +247,7 @@ func _process(_delta: float) -> void:
 		return
 	if Quality.tier(self, forced_quality) != _tier:
 		_apply_tier()
+	_follow_place()
 	var view := _view()
 	daylight = view.day
 	_update_materials(view)
@@ -187,6 +255,10 @@ func _process(_delta: float) -> void:
 	_update_sun(view)
 	_update_moonlight(view)
 	_update_radiance(view)
+	if not _sums_encoded_light:
+		_publish_frame()
+		# The frame holds exposed light from its first blended pass on.
+		environment.tonemap_exposure = 1.0
 
 
 # The lit side of a body: given, or worked out from its phase so the crescent faces the sun.
@@ -199,7 +271,20 @@ func _sun_side(body: Dictionary, toward: Vector3) -> Vector3:
 	return (-toward * facing + across * sqrt(maxf(0.0, 1.0 - facing * facing))).normalized()
 
 
+# Takes up where the planet now sits in the scene.
+func _follow_place() -> void:
+	var placed := Place.frame(self)
+	if placed == _placed:
+		return
+	_placed = placed
+	_turn = Place.turn(placed)
+	_unit = Place.unit(placed)
+	for material: ShaderMaterial in [_dome_material, _aerial_material]:
+		Place.tell(material, placed)
+
+
 func _build() -> void:
+	_sums_encoded_light = RenderingServer.get_current_rendering_method() == ENCODED_LIGHT_SUM
 	var calm := roundi(CALM_COVER * 255.0)
 	var texel := PackedByteArray([calm, calm, 0, 0])
 	_calm_weather = ImageTexture.create_from_image(
@@ -215,16 +300,23 @@ func _build() -> void:
 	dome.height = 2.0
 	dome.radial_segments = 128
 	dome.rings = 96
-	_dome = _screen_mesh("Dome", dome, _dome_material, -128)
+	# Where light stays linear the frame is first turned into the web's: see FRAME_START.
+	var first := FIRST_BLENDED if _sums_encoded_light else FIRST_BLENDED + 1
+	_dome = _screen_mesh("Dome", dome, _dome_material, first)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2.0, 2.0)
-	_aerial = _screen_mesh("Aerial", quad, _aerial_material, -127)
+	_aerial = _screen_mesh("Aerial", quad, _aerial_material, first + 1)
+	if not _sums_encoded_light:
+		_frame_start_material.shader = FRAME_START
+		WebFrame.tell(_frame_start_material)
+		_screen_mesh("FrameStart", quad, _frame_start_material, FIRST_BLENDED)
 	for material: ShaderMaterial in [_dome_material, _aerial_material]:
 		material.set_shader_parameter("weather_field", _calm_weather)
 		material.set_shader_parameter("cloud_shape", load(CLOUD_SHAPE))
 		material.set_shader_parameter("cloud_erosion", load(CLOUD_EROSION))
 		material.set_shader_parameter("molecular_scattering", MOLECULAR_SCATTERING)
 		material.set_shader_parameter("aerosol_extinction", AEROSOL_EXTINCTION)
+		WebFrame.tell(material)
 	_lay_air(0.0)
 
 
@@ -240,13 +332,17 @@ func _build_environment() -> void:
 	env.glow_hdr_threshold = 1.45
 	env.fog_enabled = true
 	env.fog_sky_affect = 0.0
-	env.fog_sun_scatter = 0.1
+	env.fog_sun_scatter = FOG_SUN_SCATTER
+	env.adjustment_enabled = not _sums_encoded_light
 	_radiance_material.shader = RADIANCE
 	var radiance := Sky.new()
 	radiance.sky_material = _radiance_material
 	radiance.radiance_size = RADIANCE_SIZE
 	radiance.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.sky = radiance
+	environment = env
+	if is_hosted:
+		return
 	world_environment = WorldEnvironment.new()
 	world_environment.name = "Environment"
 	world_environment.environment = env
@@ -294,7 +390,13 @@ func _apply_tier() -> void:
 		material.set_shader_parameter("fine_light", plan.fine_light)
 	sun.shadow_enabled = plan.shadows
 	sun.directional_shadow_mode = plan.shadow_mode
-	world_environment.environment.glow_enabled = plan.glow
+	environment.glow_enabled = plan.glow
+	_glows = plan.glow
+	if not _sums_encoded_light:
+		# The web's own glow is worked out in its place: see web_glow.gd.
+		environment.glow_enabled = false
+		environment.adjustment_color_correction = WebFrame.correction(
+			_frame_mode(), environment.tonemap_white)
 
 
 # Where the viewer is, how high the sun stands there and what the weather overhead does to light.
@@ -351,9 +453,14 @@ func _update_materials(view: Dictionary) -> void:
 	var tone := _ramp(TONE_STOPS, view.degrees)
 	var energy := lerpf(tone.g, 1.0, view.space)
 	var phase: float = _weather.cloud_phase() if _weather != null else 0.0
+	var tint := _sun_tint()
+	if _weather != null:
+		_weather.set(&"sun_tint", _rgb(tint))
+	_dome_material.set_shader_parameter("sun_size", sun_angular_radius / SUN_ANGULAR_RADIUS)
 	for material: ShaderMaterial in [_dome_material, _aerial_material]:
 		material.set_shader_parameter("observer", _eye / _radius)
 		material.set_shader_parameter("sun_direction", sun_direction)
+		material.set_shader_parameter("sun_tint", _rgb(tint))
 		material.set_shader_parameter("cloud_phase", phase)
 		material.set_shader_parameter("flash", view.flash)
 		material.set_shader_parameter("sky_energy", energy)
@@ -362,7 +469,13 @@ func _update_materials(view: Dictionary) -> void:
 	_dome_material.set_shader_parameter("pixel_angle", _pixel_angle())
 	_aerial.visible = view.aerial > 0.0
 	_aerial_material.set_shader_parameter("coverage", view.aerial)
-	_dome.global_position = _eye
+	_dome.position = _eye
+
+
+# The star's colour over the Sun's, channel by channel: white for the Sun itself.
+func _sun_tint() -> Color:
+	return Color(sun_color.r / SUN_IN_SPACE.r, sun_color.g / SUN_IN_SPACE.g,
+		sun_color.b / SUN_IN_SPACE.b)
 
 
 func _pixel_angle() -> float:
@@ -375,26 +488,36 @@ func _pixel_angle() -> float:
 
 func _update_sun(view: Dictionary) -> void:
 	var elevation: float = view.elevation
-	var color := _ramp(SUN_STOPS, view.degrees).lerp(Color(0.84, 0.89, 0.95), view.rain_shade)
+	var color := (_ramp(SUN_STOPS, view.degrees) * _sun_tint()).lerp(
+		Color(0.84, 0.89, 0.95), view.rain_shade)
 	# Twilight before the first edge of the sun is entirely indirect.
 	var risen := smoothstep(SUNRISE_SINE, 0.036, elevation) \
 		* lerpf(0.24, 1.0, smoothstep(SUNRISE_SINE, 0.28, elevation))
 	var on_ground: float = risen * view.light_factor
-	sun.light_color = color.lerp(SUN_IN_SPACE, view.space)
+	sun.light_color = color.lerp(sun_color, view.space)
 	sun.light_energy = SUN_ENERGY * lerpf(on_ground, SUN_ENERGY_IN_SPACE, view.space)
 	if sun.shadow_enabled:
-		sun.light_energy *= _shadowed_share(view)
+		var share := _shadowed_share(view)
+		if _sums_encoded_light:
+			sun.light_energy *= share
+		else:
+			_fit_sun(view, share)
+	elif not _sums_encoded_light:
+		_web_sun_color = sun.light_color
+		_web_sun_energy = sun.light_energy
+		environment.fog_sun_scatter = FOG_SUN_SCATTER
 	sun.visible = sun.light_energy > LIGHT_OFF_BELOW
 	sun.shadow_opacity = lerpf(lerpf(0.86, 0.36, view.overcast * 0.85), 0.13, view.rain_shade)
+	# The engine takes this distance in the scene's units.
 	sun.directional_shadow_max_distance = lerpf(SHADOW_DISTANCE,
-		(view.height + 1.5) * _radius, view.space)
-	sun.global_basis = _facing(-sun_direction)
+		(view.height + 1.5) * _radius, view.space) * _unit
+	sun.global_basis = _turn * _facing(-sun_direction)
 
 
-# The Compatibility renderer adds a shadowed light after display encoding, which over-brightens
-# it. This share of the sun's energy lands sunlit ground where a correct sum with ambient would.
+# The share of the sun's energy that lights the ground rightly: the Compatibility renderer adds a
+# shadowed light after display encoding, which over-brightens it.
 func _shadowed_share(view: Dictionary) -> float:
-	var env := world_environment.environment
+	var env := environment
 	var ambient := env.ambient_light_energy * env.ambient_light_color.get_luminance()
 	var facing := maxf(view.elevation, 0.05)
 	var direct: float = sun.light_energy * sun.light_color.get_luminance() * facing
@@ -404,7 +527,34 @@ func _shadowed_share(view: Dictionary) -> float:
 	return pow(sqrt(1.0 + ratio) - 1.0, 2.0) / ratio
 
 
-# Skylight from overhead at night, leaning toward the largest body when it is up and lit.
+# Where light is summed linearly, the web's shadowed sun would leave sunlit ground too dark.
+# The sun given instead lands level ground where the web's sum does.
+func _fit_sun(view: Dictionary, share: float) -> void:
+	var env := environment
+	_web_sun_color = sun.light_color
+	_web_sun_energy = sun.light_energy * share
+	env.fog_sun_scatter = FOG_SUN_SCATTER
+	sun.light_energy = _web_sun_energy
+	if _web_sun_energy <= LIGHT_OFF_BELOW:
+		return
+	var ambient := env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy
+	var fitted := WebFrame.fitted_sun(_rgb(_web_sun_color.srgb_to_linear() * _web_sun_energy),
+		_rgb(ambient), maxf(view.elevation, 0.05), env.tonemap_exposure)
+	var energy := maxf(fitted.x, maxf(fitted.y, fitted.z))
+	if energy <= LIGHT_OFF_BELOW:
+		# A sun too weak to show on such ground still lights what is brighter: it stays on, as
+		# the web has it, for the surfaces that add it as the web does.
+		return
+	var color := Color(fitted.x / energy, fitted.y / energy, fitted.z / energy)
+	# The fog takes its glow toward the sun from the light's strength.
+	env.fog_sun_scatter *= (_web_sun_color.srgb_to_linear() * _web_sun_energy).get_luminance() \
+		/ (color * energy).get_luminance()
+	sun.light_color = color.linear_to_srgb()
+	sun.light_energy = energy
+
+
+# Skylight from overhead at night, leaning toward the moon, the largest body, when it is up and
+# lit. Without a moon there is the skylight alone.
 func _update_moonlight(view: Dictionary) -> void:
 	var up: Vector3 = view.up
 	var from := (up * 0.88 + sun_direction * 0.22).normalized()
@@ -419,11 +569,11 @@ func _update_moonlight(view: Dictionary) -> void:
 		Color(0.75, 0.81, 0.88), view.rain_shade * view.day)
 	moonlight.light_energy = energy + view.flash.w * 0.55
 	moonlight.visible = moonlight.light_energy > LIGHT_OFF_BELOW
-	moonlight.global_basis = _facing(-from)
+	moonlight.global_basis = _turn * _facing(-from)
 
 
 func _update_environment(view: Dictionary) -> void:
-	var env := world_environment.environment
+	var env := environment
 	var ambient := _ramp(AMBIENT_STOPS, view.degrees)
 	var luma := ambient.get_luminance()
 	ambient = ambient.lerp(Color(luma * 0.85, luma * 0.92, luma * 1.04), view.overcast * 0.55)
@@ -439,7 +589,8 @@ func _update_environment(view: Dictionary) -> void:
 	var haze := (0.56 * 0.87 + AEROSOL_EXTINCTION + 0.40 * wet + 1.70 * wet * wet) / _radius
 	haze += view.fog * FOG_PER_METRE + view.snow_haze * SNOW_HAZE_PER_METRE
 	# Near the ground the engine's depth fog is the air; higher up the aerial pass takes over.
-	env.fog_density = haze * (1.0 - view.aerial)
+	# haze is per metre, and the engine takes it per unit of the scene.
+	env.fog_density = haze * (1.0 - view.aerial) / _unit
 	env.fog_light_color = _haze_color(view)
 
 
@@ -456,20 +607,118 @@ func _update_radiance(view: Dictionary) -> void:
 	var grey := horizon.get_luminance() * 0.8
 	zenith = zenith.lerp(Color(grey, grey * 1.05, grey * 1.12), view.overcast)
 	var glow: Color = sun.light_color * sun.light_energy * (1.0 - view.overcast)
+	if not _sums_encoded_light:
+		glow = _web_sun_color * _web_sun_energy * (1.0 - view.overcast)
 	var up: Vector3 = view.up
 	var key := PackedInt32Array()
 	for value: float in [up.x, up.y, up.z, sun_direction.x, sun_direction.y, sun_direction.z,
-			zenith.r, zenith.g, zenith.b, horizon.r, horizon.g, horizon.b, glow.r, glow.g, glow.b]:
+			zenith.r, zenith.g, zenith.b, horizon.r, horizon.g, horizon.b, glow.r, glow.g, glow.b,
+			_turn.x.x, _turn.x.y, _turn.x.z, _turn.y.x, _turn.y.y, _turn.y.z]:
 		key.append(roundi(value * 40.0))
 	if key == _radiance_key:
 		return
 	_radiance_key = key
-	_radiance_material.set_shader_parameter("up", up)
-	_radiance_material.set_shader_parameter("zenith", _rgb(zenith))
-	_radiance_material.set_shader_parameter("horizon", _rgb(horizon))
-	_radiance_material.set_shader_parameter("ground", _rgb(horizon.darkened(0.8)))
-	_radiance_material.set_shader_parameter("sun_direction", sun_direction)
-	_radiance_material.set_shader_parameter("sun_glow", _rgb(glow))
+	# The engine's sky is drawn in the scene's axes.
+	_radiance_given = {
+		"up": _turn * up, "zenith": _rgb(zenith), "horizon": _rgb(horizon),
+		"ground": _rgb(horizon.darkened(0.8)), "sun_direction": _turn * sun_direction,
+		"sun_glow": _rgb(glow),
+	}
+	for parameter: String in _radiance_given:
+		_radiance_material.set_shader_parameter(parameter, _radiance_given[parameter])
+	if not _sums_encoded_light:
+		# The web's renderer keeps this sky as exposed now, until it is drawn again.
+		_radiance_given["exposure"] = environment.tonemap_exposure
+		WebFrame.set_sky(WebSky.rows(_rgb(zenith), _rgb(horizon), _radiance_given.ground,
+			environment.tonemap_exposure, environment.tonemap_white))
+
+
+func _frame_mode() -> int:
+	return WebFrame.EXPOSED if _glows else WebFrame.TONED
+
+
+# Whether this sky's environment is the one the viewport shows.
+func _is_shown() -> bool:
+	var viewport := get_viewport()
+	var camera := viewport.get_camera_3d()
+	if camera != null and camera.environment != null:
+		return camera.environment == environment
+	return viewport.find_world_3d().environment == environment
+
+
+# Tells the shaders that sum and blend as the web does what the web's frame holds now.
+func _publish_frame() -> void:
+	if not _is_shown():
+		WebFrame.withdraw(self)
+		_smooth_edges_again()
+		_glow_in(null)
+		return
+	_draw_plain_edges(get_viewport())
+	_glow_in(get_viewport().get_camera_3d())
+	var env := environment
+	var ambient := env.ambient_light_color.srgb_to_linear() * env.ambient_light_energy
+	var fog := env.fog_light_color.srgb_to_linear() * env.fog_light_energy
+	var given := _radiance_given
+	var values := {
+		WebFrame.HEAD: Vector4(_frame_mode(), env.tonemap_exposure, env.tonemap_white,
+			1.0 if sun.shadow_enabled and sun.visible else 0.0),
+		WebFrame.AMBIENT: _row(_rgb(ambient), FOG_SUN_SCATTER),
+		WebFrame.SUN_WAY: _row(_turn * sun_direction),
+		WebFrame.SUN_LIGHT: _row(_rgb(_web_sun_color.srgb_to_linear())
+			* (_web_sun_energy * PI if sun.visible else 0.0)),
+		WebFrame.FOG: _row(_rgb(fog), env.fog_density if env.fog_enabled else 0.0),
+		WebFrame.MOON_WAY: _row(moonlight.global_basis.z.normalized()),
+		WebFrame.MOON_LIGHT: _row(_rgb(moonlight.light_color.srgb_to_linear())
+			* (moonlight.light_energy * PI if moonlight.visible else 0.0)),
+		# The sun as the engine has it, and how far the engine's fog glows toward it.
+		WebFrame.SUN_FITTED: _row(_rgb(sun.light_color.srgb_to_linear())
+			* (sun.light_energy * PI if sun.visible else 0.0), env.fog_sun_scatter),
+	}
+	if not given.is_empty():
+		values[WebFrame.SKY_UP] = _row(given.up, given.exposure)
+		values[WebFrame.ZENITH] = _row(given.zenith)
+		values[WebFrame.HORIZON] = _row(given.horizon)
+		values[WebFrame.GROUND] = _row(given.ground)
+		values[WebFrame.SUN_GLOW] = _row(given.sun_glow)
+	var camera := get_viewport().get_camera_3d()
+	var casting := WebLamps.casting(camera.global_position if camera != null else Vector3.ZERO)
+	for i in casting.size():
+		values[WebFrame.LAMPS + i] = _row(casting[i], 1.0)
+	WebFrame.publish(self, values)
+
+
+# Has the web's glow worked out for what a camera shows, and for no other; null for none.
+func _glow_in(camera: Camera3D) -> void:
+	if _glow == null:
+		if camera == null or _sums_encoded_light:
+			return
+		_glow = load(WEB_GLOW).new()
+	_glow.follow(environment, _glows)
+	_glow.show_in(camera)
+
+
+# The web smooths no edges. While this sky is the one shown, its viewport smooths none either.
+func _draw_plain_edges(viewport: Viewport) -> void:
+	if viewport == _plain_viewport:
+		return
+	_smooth_edges_again()
+	_plain_viewport = viewport
+	_smoothing = [viewport.msaa_3d, viewport.screen_space_aa, viewport.use_taa]
+	viewport.msaa_3d = Viewport.MSAA_DISABLED
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	viewport.use_taa = false
+
+
+func _smooth_edges_again() -> void:
+	if _plain_viewport != null and is_instance_valid(_plain_viewport):
+		_plain_viewport.msaa_3d = _smoothing[0]
+		_plain_viewport.screen_space_aa = _smoothing[1]
+		_plain_viewport.use_taa = _smoothing[2]
+	_plain_viewport = null
+
+
+static func _row(value: Vector3, last := 0.0) -> Vector4:
+	return Vector4(value.x, value.y, value.z, last)
 
 
 static func _rgb(color: Color) -> Vector3:

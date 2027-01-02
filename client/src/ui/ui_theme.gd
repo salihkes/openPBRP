@@ -158,11 +158,6 @@ static func field(secret := false, limit := 128) -> LineEdit:
 	return input
 
 
-# Whether a face is drawn for this mood.
-static func has_portrait(mood: String) -> bool:
-	return mood.is_valid_ascii_identifier() and ResourceLoader.exists(PORTRAITS % mood)
-
-
 static func picture_frame(dimensions: Vector2) -> TextureRect:
 	var picture := TextureRect.new()
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

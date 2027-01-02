@@ -3,6 +3,8 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 #include "res://src/sky/display.gdshaderinc"
+#include "res://src/sky/place.gdshaderinc"
+#include "res://src/sky/web_frame.gdshaderinc"
 
 uniform float flash = 0.0;
 uniform float age = 0.0;
@@ -13,7 +15,8 @@ void vertex() {
 	vec3 tangent = mat3(MODELVIEW_MATRIX) * NORMAL;
 	vec3 side = cross(p, tangent);
 	side /= max(length(side), 0.00001);
-	float radius = clamp(0.013 * length(p), 0.18, 12.0);
+	// The ribbon's half width in metres, from its distance in metres.
+	float radius = clamp(0.013 * length(p) / planet_unit, 0.18, 12.0) * planet_unit;
 	POSITION = PROJECTION_MATRIX * vec4(p + side * radius * UV.x * UV.y, 1.0);
 }
 
@@ -26,4 +29,7 @@ void fragment() {
 		+ vec3(4.1, 4.5, 5.7) * core;
 	ALBEDO = to_display(light);
 	ALPHA = flash * UV2.x * min(1.0, 2.1 * UV.y) * exp(-age * UV2.y * 16.0);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	ALBEDO = frame_show(ALBEDO);
+#endif
 }

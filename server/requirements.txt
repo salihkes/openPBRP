@@ -2,3 +2,4 @@ aiohttp>=3.14,<4
 argon2-cffi>=23.1,<26
 cryptography>=42,<52
 pillow>=10.3,<14
+brotli>=1.1,<2

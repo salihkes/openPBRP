@@ -8,6 +8,7 @@ ROOT = SERVER.parent
 WORLDS = "worlds"
 BLOBS = "blobs"
 FLAGS = "flags"
+RECEIVED = "received"
 
 
 @dataclass(frozen=True)

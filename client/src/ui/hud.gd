@@ -425,6 +425,7 @@ func _layout() -> void:
 		dialog.position = _centered(dialog)
 	_card.fit(room)
 	_place_card()
+	_moods.fit(room)
 	_moods.position = Vector2(_toolbar.left() + MOOD_INSET, _toolbar.top() - _moods.size.y - EDGE)
 	_moods.position = _moods.position.clamp(Vector2.ONE * EDGE, size - _moods.size)
 

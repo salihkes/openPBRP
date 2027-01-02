@@ -6,6 +6,7 @@ render_mode unshaded, depth_draw_never, cull_disabled, fog_disabled, shadows_dis
 #include "res://src/sky/heavens.gdshaderinc"
 #include "res://src/sky/dome.gdshaderinc"
 #include "res://src/sky/display.gdshaderinc"
+#include "res://src/sky/web_frame.gdshaderinc"
 
 varying vec3 ray;
 
@@ -27,6 +28,11 @@ void fragment() {
 	vec3 behind = below_limb(d) ? floor_color(sun_height)
 		: heavens(d, observer, air_presence(distance), sun_height, radiance);
 	ALBEDO = to_display((radiance + trans * behind) * sky_energy);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	// Writing alpha moves the dome behind the opaque pass, so hidden sky pixels cost nothing.
 	ALPHA = 1.0;
+#else
+	// Drawn among the blended passes, where the frame holds what the web's does.
+	ALBEDO = frame_show(ALBEDO);
+#endif
 }

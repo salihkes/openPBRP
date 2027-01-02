@@ -12,6 +12,7 @@ from server.core.limits import Window
 from server.core.state import CLIENT_IP, STATE
 from server.net.link import Link
 from server.net.replies import Refusal
+from server.net.visit_files import carried_pass
 from server.world.world import KICK, notice
 
 HEARTBEAT_SECONDS = 20
@@ -44,6 +45,32 @@ async def observe(request):
         lambda: _observer_refusal(state),
         lambda link: _observe(state, link),
     )
+
+
+async def visit(request):
+    """A player of another game, let in by the pass their own server signed for them."""
+    state = request.app[STATE]
+    if not state.gates:
+        raise Refusal(404, "Visiting is off.")
+    name = state.gates.visitor(carried_pass(request), time.time())
+    if name is None:
+        raise Refusal(403, "That pass is not good.")
+    account = await _visitor_account(state, name)
+    return await _serve(
+        request,
+        state.seats["visitors"],
+        lambda: _player_refusal(state, account, request.query.get(BUILD_QUERY)),
+        lambda link: _play(state, link, account),
+    )
+
+
+async def _visitor_account(state, name):
+    """The account kept for a visitor, made on their first visit; nobody can sign in to it."""
+    account = state.accounts.by_name(name)
+    if account is None:
+        state.accounts.create(name, await asyncio.to_thread(state.passwords.unusable))
+        account = state.accounts.by_name(name)
+    return account
 
 
 def _player_refusal(state, account, build):

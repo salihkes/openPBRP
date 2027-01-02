@@ -27,6 +27,10 @@ Net="*res://src/net/net.gd"
 Packs="*res://src/packs/packs.gd"
 Game="*res://src/core/game.gd"
 
+[audio]
+
+driver/enable_input=true
+
 [display]
 
 window/size/viewport_width=1152

@@ -13,10 +13,15 @@ const REFRESH_SECONDS := 20.0
 const LIST_WIDTH := 460.0
 const MARGIN := 18.0
 const SEEKING := "Looking for servers…"
+const OPENING := "Opening %s…"
 const NOTE_SIZE := Vector2(132, 104)
 const NOTE_TILT := deg_to_rad(-7.0)
 const LEGEND_ICON := Vector2(20, 20)
 const LEGEND_BAR := Vector2(9, 18)
+
+# The path and title of a server to choose as soon as the list has it, for a player who chose
+# it before the engine was started again; empty to let the player choose.
+var awaited := {}
 
 var _scroll: ScrollContainer
 var _rows: VBoxContainer
@@ -50,13 +55,33 @@ func _ready() -> void:
 	arrive()
 
 
-# Asks for the list. A site with a single server has nothing to choose, so it is chosen at once.
+# Asks for the list. A site with a single server has nothing to choose, so it is chosen at once,
+# and so is the server already chosen before the engine was started again.
 func arrive() -> void:
-	_say(SEEKING)
+	_say(SEEKING if awaited.is_empty() else OPENING % awaited["title"])
+	_rows.visible = awaited.is_empty()
 	if not await _refresh():
 		return
+	var already := _awaited_server()
+	awaited = {}
+	_rows.show()
 	if Net.servers.size() == 1:
 		chosen.emit(Net.servers[0])
+	elif not already.is_empty():
+		chosen.emit(already)
+
+
+# Shows that this server is being opened, in place of the list, while the engine starts again.
+func open(server: Dictionary) -> void:
+	_rows.hide()
+	_say(OPENING % server["title"])
+
+
+func _awaited_server() -> Dictionary:
+	for server: Dictionary in Net.servers:
+		if server["path"] == awaited.get("path"):
+			return server
+	return {}
 
 
 func _refresh() -> bool:

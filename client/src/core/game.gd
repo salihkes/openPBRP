@@ -14,19 +14,22 @@ signal window_opened(window: String)
 signal plugin_received(id: String, message: String, data: Dictionary)
 
 const Build := preload("res://src/core/build.gd")
+const Services := preload("res://src/core/services.gd")
 const SOCKET_PATH := "/ws"
 const MOVE_INTERVAL := 0.1
 const PING_INTERVAL := 20.0
 const MOVE_EPSILON := 0.01
-const ON_FLOOR := 1
-const RUNNING := 2
-const SWIMMING := 4
-const IN_VR := 8
+const ON_FLOOR := Services.ON_FLOOR
+const RUNNING := Services.RUNNING
+const SWIMMING := Services.SWIMMING
+const IN_VR := Services.IN_VR
 
 var me := {}
 var players := {}
 var catalog := {}
 var plugins := []
+# The plugins among them this server will not let a player stay without.
+var required_plugins := []
 # The places this server lets players go to: {id, title} each; empty where there is only home.
 var locations := []
 var body := ""
@@ -132,6 +135,7 @@ func _on_welcome(frame: Dictionary) -> void:
 	weather_seed = int(frame["seed"])
 	catalog = frame["catalog"]
 	plugins = frame.get("plugins", [])
+	required_plugins = frame.get("required", [])
 	locations = frame["locations"]
 	for player in frame["players"]:
 		_adopt(player)

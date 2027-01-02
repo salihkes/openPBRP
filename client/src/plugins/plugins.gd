@@ -1,23 +1,45 @@
 # Starts the client half of each plugin the server has enabled, and hands it its messages.
-extends Node
+extends Node3D
 
 const Api := preload("res://src/plugins/plugin_api.gd")
+const Services := preload("res://src/core/services.gd")
+const PlanetSpace := preload("res://src/core/planet_space.gd")
 const ENTRY := "res://plugins/%s/plugin.gd"
+const PLANET := "planet"
 
 var _apis := {}
+var _planet: Node3D
 
 
-# parts holds the world's nodes a plugin may reach, named as in plugin_api.gd.
-func start(parts: Dictionary) -> void:
-	Game.plugin_received.connect(_on_received)
-	for id: String in Game.plugins:
-		await _start_plugin(id, parts)
+# What a plugin draws under its own node is placed in the planet's own metres.
+func _process(_delta: float) -> void:
+	PlanetSpace.keep(self, _planet)
 
 
-func _start_plugin(id: String, parts: Dictionary) -> void:
-	if not await Packs.need([id]) or not ResourceLoader.exists(ENTRY % id):
+# parts holds the world's nodes a plugin may reach, named as in plugin_api.gd. Returns once the
+# plugins the server requires have started, false if one could not; the others start afterwards.
+func start(parts: Dictionary) -> bool:
+	_planet = parts.get(PLANET)
+	PlanetSpace.keep(self, _planet)
+	var game := Services.game()
+	game.plugin_received.connect(_on_received)
+	for id: String in game.required_plugins:
+		if not await _start_plugin(id, parts):
+			return false
+	_start_optional(parts)
+	return true
+
+
+func _start_optional(parts: Dictionary) -> void:
+	for id: String in Services.game().plugins:
+		if not _apis.has(id):
+			await _start_plugin(id, parts)
+
+
+func _start_plugin(id: String, parts: Dictionary) -> bool:
+	if not await Services.packs().need([id]) or not ResourceLoader.exists(ENTRY % id):
 		push_error("plugin %s could not be loaded" % id)
-		return
+		return false
 	var api := Api.new()
 	api.id = id
 	for part: String in parts:
@@ -27,6 +49,7 @@ func _start_plugin(id: String, parts: Dictionary) -> void:
 	add_child(plugin)
 	_apis[id] = api
 	plugin.start(api)
+	return true
 
 
 func _on_received(id: String, message: String, data: Dictionary) -> void:

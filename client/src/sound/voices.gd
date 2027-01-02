@@ -1,7 +1,8 @@
 # A fixed set of voices: flat ones for sounds without a place, 3D ones for the nearest with one.
-extends Node
+extends Node3D
 
 const WorldBus := preload("res://src/sound/world_bus.gd")
+const PlanetSpace := preload("res://src/core/planet_space.gd")
 # The share of a sound's reach within which it is heard at full volume.
 const NEAR_SHARE := 0.15
 const NO_FILTER := 20500.0
@@ -39,8 +40,8 @@ func play_flat(stream: AudioStream, volume_db: float, pitch: float, world := fal
 	_start(voice, stream, volume_db, pitch)
 
 
-# Plays at a place for a listener at ear. False when the place is out of reach, or every 3D
-# voice is busy with something nearer.
+# Plays at a place for a listener at ear, both and the reach in this node's own units. False
+# when the place is out of reach, or every 3D voice is busy with something nearer.
 func play_at(stream: AudioStream, volume_db: float, pitch: float, at: Vector3, reach: float,
 		ear: Vector3) -> bool:
 	var away := at.distance_to(ear)
@@ -51,9 +52,10 @@ func play_at(stream: AudioStream, volume_db: float, pitch: float, at: Vector3, r
 		voice = _farthest(ear)
 		if voice.position.distance_to(ear) <= away:
 			return false
+	var unit := PlanetSpace.unit(self)
 	voice.position = at
-	voice.max_distance = reach
-	voice.unit_size = reach * NEAR_SHARE
+	voice.max_distance = reach * unit
+	voice.unit_size = reach * NEAR_SHARE * unit
 	voice.max_db = volume_db
 	_start(voice, stream, volume_db, pitch)
 	return true

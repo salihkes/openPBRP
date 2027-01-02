@@ -4,6 +4,8 @@ extends RefCounted
 const META_EXPOSED := &"weather"
 const DRESSED_PER_FRAME := 1
 
+const WebSurface := preload("res://src/sky/web_surface.gd")
+
 var _overlay: Material
 var _coats: Array[Coat] = []
 # A piece's own material -> its copy with the overlay as a second pass.
@@ -14,6 +16,8 @@ class Coat:
 	var mesh: MeshInstance3D
 	# Surface number -> the material it shows in the weather.
 	var materials := {}
+	# Surface number -> the material it was given to show instead of its own, if any.
+	var given := {}
 	var is_worn := false
 
 
@@ -29,7 +33,8 @@ func add(piece: Node3D) -> void:
 		_coats.append(_coat(mesh))
 
 
-# Dresses the pieces within reach, a few each frame, and undresses the others.
+# Dresses the pieces within reach, a few each frame, and undresses the others. The viewer is in
+# the scene's space; the reach is in metres, as a piece's own space is.
 func update(eye: Vector3, reach: float) -> void:
 	var left := DRESSED_PER_FRAME
 	_coats = _coats.filter(func(coat: Coat) -> bool: return is_instance_valid(coat.mesh))
@@ -55,20 +60,25 @@ func _coat(mesh: MeshInstance3D) -> Coat:
 	for surface in mesh.mesh.get_surface_count():
 		var own := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
 		if own != null and own.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
-			coat.materials[surface] = _with_overlay(own)
+			# Only where surfaces are given other materials to show is there any to keep.
+			var keeps := WebSurface.is_needed()
+			var given := mesh.get_surface_override_material(surface) if keeps else null
+			coat.given[surface] = given
+			coat.materials[surface] = _with_overlay(given, own)
 	return coat
 
 
 func _wear(coat: Coat, is_worn: bool) -> void:
 	coat.is_worn = is_worn
 	for surface: int in coat.materials:
-		var material: Material = coat.materials[surface] if is_worn else null
+		var material: Material = coat.materials[surface] if is_worn else coat.given[surface]
 		coat.mesh.set_surface_override_material(surface, material)
 
 
-func _with_overlay(own: BaseMaterial3D) -> Material:
+# given is what the surface shows in place of its own material, where a renderer needs another.
+func _with_overlay(given: Material, own: BaseMaterial3D) -> Material:
 	if not _weathered.has(own):
-		var copy := own.duplicate() as BaseMaterial3D
+		var copy: Material = (given if given != null else own).duplicate()
 		copy.next_pass = _overlay
 		_weathered[own] = copy
 	return _weathered[own]

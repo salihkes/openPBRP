@@ -44,9 +44,27 @@ func _initialize() -> void:
 	check.same(_refusal("thing.txt", SPELLINGS["plain"]), "", "plain text is not scanned")
 	check.ok(_refusal("thing.gd", "extends Node") != "", "a script file is refused")
 	check.same(_refusal("thing.gd", "extends Node", Inspector.KIND_CODE), "", "code may hold one")
+	var script := "extends Node".to_utf8_buffer()
+	var guest := Inspector.KIND_GUEST
+	check.same(_path_refusal("src/planet/thing.gd", script, guest), "",
+			"guest code may hold a script of the game's own sources")
+	check.same(_path_refusal("src/planet/thing.gd.uid", script, guest), "", "and its id file")
+	check.ok(_path_refusal("plugins/sample/thing.gd", script, guest) != "",
+			"guest code outside the game's sources is refused")
+	check.ok(_path_refusal("src/planet/thing.exe", script, guest) != "",
+			"guest code may hold no other kind of file")
+	check.same(_path_refusal("assets/fonts/thing.import", script, guest), "",
+			"guest code may bring the font its text is drawn in")
+	check.ok(_path_refusal("assets/ui/thing.import", script, guest) != "",
+			"and nothing else of the game's own assets")
+	check.ok(_path_refusal("assets/fonts/thing.import", script, Inspector.KIND_CODE) != "",
+			"a plugin may not bring a font of the game's")
+	var listed := Inspector.files(PACK).map(func(entry: Dictionary) -> String:
+		return entry["path"])
+	check.same(listed, ["assets/fonts/thing.import"], "a pack's files can be listed")
 	DirAccess.remove_absolute(PACK)
 	DirAccess.remove_absolute(SOURCE)
-	check.finish(self, "test_pack_inspector.gd", SPELLINGS.size() * 2 + HARMLESS.size() + 4)
+	check.finish(self, "test_pack_inspector.gd", SPELLINGS.size() * 2 + HARMLESS.size() + 12)
 
 
 func _refusal(file_name: String, text: String, kind := Inspector.KIND_DATA) -> String:
@@ -55,9 +73,14 @@ func _refusal(file_name: String, text: String, kind := Inspector.KIND_DATA) -> S
 
 # What the inspector says of a pack of the given kind holding one file with these bytes.
 func _bytes_refusal(file: String, bytes: PackedByteArray, kind := Inspector.KIND_DATA) -> String:
+	return _path_refusal("%s%s" % [Inspector.HOME_BY_KIND[kind] % ID, file], bytes, kind)
+
+
+# The same for a file at any path of the project.
+func _path_refusal(path: String, bytes: PackedByteArray, kind: String) -> String:
 	FileAccess.open(SOURCE, FileAccess.WRITE).store_buffer(bytes)
 	var packer := PCKPacker.new()
 	packer.pck_start(PACK)
-	packer.add_file("res://%s%s" % [Inspector.HOME_BY_KIND[kind] % ID, file], SOURCE)
+	packer.add_file("res://" + path, SOURCE)
 	packer.flush()
 	return Inspector.refusal(PACK, ID, kind)

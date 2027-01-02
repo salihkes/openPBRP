@@ -12,6 +12,13 @@ const InkOutline := preload("res://src/character/ink_outline.gd")
 const Fitting := preload("res://src/character/fitting.gd")
 const SpeechBubble := preload("res://src/character/speech_bubble.gd")
 const Paper := preload("res://src/character/paper.gd")
+const FontCoverage := preload("res://src/ui/font_coverage.gd")
+const Services := preload("res://src/core/services.gd")
+const PlanetSpace := preload("res://src/core/planet_space.gd")
+const WebFrame := preload("res://src/sky/web_frame.gd")
+const WebSurface := preload("res://src/sky/web_surface.gd")
+const WebLabel := preload("res://src/sky/web_label.gd")
+const Lamps := preload("res://src/planet/lamps.gd")
 const SKIN_SHADER := preload("res://src/character/flag_body.gdshader")
 const ART := "res://content/countryball/"
 const DEFAULT_FLAG := ART + "flag_default.png"
@@ -80,12 +87,15 @@ var _generation := 0
 var _rest_height := BALL_REST_HEIGHT
 var _top := 1.0
 var _bounce := 0.0
+var _can_blink := true
 var _blinking := false
 var _blink_wait := randf_range(FIRST_BLINK.x, FIRST_BLINK.y)
 
 
 func _init() -> void:
-	_skin.shader = SKIN_SHADER
+	_skin.shader = Lamps.lit(SKIN_SHADER)
+	WebFrame.tell(_skin)
+	Lamps.tell(_skin)
 	_body.material_override = _skin
 	_outline.material_override = InkOutline.material()
 	_outline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -101,12 +111,17 @@ func _init() -> void:
 
 
 func _enter_tree() -> void:
-	Settings.changed.connect(_on_setting_changed)
+	var settings := Services.settings()
+	if settings != null:
+		settings.changed.connect(_on_setting_changed)
+	_set_ranges()
 	_place_overhead()
 
 
 func _exit_tree() -> void:
-	Settings.changed.disconnect(_on_setting_changed)
+	var settings := Services.settings()
+	if settings != null:
+		settings.changed.disconnect(_on_setting_changed)
 
 
 # Flag, shape, mood and items at once. Missing or unknown values fall back to the default look;
@@ -132,13 +147,17 @@ func apply_look(look: Dictionary) -> void:
 
 func set_mood(mood: String) -> void:
 	_mood = mood if Catalog.moods().has(mood) else Catalog.PLAIN_LOOK["mood"]
+	_can_blink = Catalog.mood(_mood).get("blink", true)
+	if not _can_blink:
+		_blinking = false
 	if not _blinking:
 		_show_eyes(_mood_eyes())
 
 
-# The name shown above the head, as plain text.
+# The name shown above the head, as plain text, in whatever script it is written.
 func set_label(text: String) -> void:
 	_tag.text = SpeechBubble.plain(text).left(MAX_LABEL)
+	FontCoverage.cover(_tag.text)
 	_place_overhead()
 
 
@@ -230,6 +249,23 @@ func _build_tag() -> void:
 	_tag.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_tag.visibility_range_end = TAG_RANGE
 	add_child(_tag)
+	WebLabel.dress(_tag)
+
+
+# Scene units to a metre where the ball stands.
+func _unit() -> float:
+	var space := get_parent_node_3d() if is_inside_tree() else null
+	return PlanetSpace.unit(space) if space != null else 1.0
+
+
+# The tag and the items are seen from as many metres wherever the ball stands.
+func _set_ranges() -> void:
+	var unit := _unit()
+	_tag.visibility_range_end = TAG_RANGE * unit
+	_bubble.unit = unit
+	for id: String in _tops:
+		for node: MeshInstance3D in _worn[id].find_children("*", "MeshInstance3D", true, false):
+			node.visibility_range_end = ITEM_RANGE * unit
 
 
 func _on_setting_changed(key: String) -> void:
@@ -239,8 +275,9 @@ func _on_setting_changed(key: String) -> void:
 
 func _place_overhead() -> void:
 	var tagged: bool = _tag.text != "" and not first_person
-	if is_inside_tree():
-		tagged = tagged and Settings.value("show_name_tags")
+	var settings := Services.settings() if is_inside_tree() else null
+	if settings != null:
+		tagged = tagged and settings.value("show_name_tags")
 	_tag.visible = tagged
 	_tag.position.y = _top + TAG_GAP
 	_bubble.position.y = _top + BUBBLE_GAP + (TAG_GAP + TAG_HEIGHT if tagged else 0.0)
@@ -322,6 +359,8 @@ func _settle(delta: float) -> void:
 
 
 func _blink(delta: float) -> void:
+	if not _can_blink:
+		return
 	_blink_wait -= delta
 	if _blink_wait > 0.0:
 		return
@@ -346,7 +385,7 @@ func _show_eyes(art: Texture2D) -> void:
 		var material := StandardMaterial3D.new()
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		material.albedo_texture = art
-		_eye_materials[art] = material
+		_eye_materials[art] = WebSurface.of(material)
 	_eyes.material_override = _eye_materials[art]
 
 
@@ -391,11 +430,12 @@ func _wear_fitted(fit: Dictionary, id: String, item: Node3D) -> void:
 	if _worn.get(id) != item:
 		return
 	Fitting.dress(item, fit)
+	WebSurface.dress(item)
 	var mount: Node3D = _effect.mount(fit["rides"]) if _effect != null else null
 	if mount != null:
 		item.reparent(mount, false)
 	for node: MeshInstance3D in item.find_children("*", "MeshInstance3D", true, false):
-		node.visibility_range_end = ITEM_RANGE
+		node.visibility_range_end = ITEM_RANGE * _unit()
 	InkOutline.apply(item, OUTLINE_WIDTH)
 	item.visible = true
 	_tops[id] = fit["top"]
@@ -450,7 +490,7 @@ static func _item_scene(id: String) -> PackedScene:
 	if _item_scenes.has(id):
 		return _item_scenes[id]
 	var path := Catalog.item_scene(id)
-	if path == "" or not await Packs.need([Catalog.item(id)["pack"]]):
+	if path == "" or not await Services.packs().need([Catalog.item(id)["pack"]]):
 		return null
 	if not ResourceLoader.exists(path, "PackedScene"):
 		return null

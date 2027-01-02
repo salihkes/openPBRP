@@ -1,4 +1,4 @@
-# The height of the highest solid thing over each spot around the viewer, for the weather shaders.
+# The height of the highest solid thing over each spot near the viewer, in the planet's frame.
 extends Node3D
 
 const Frame := preload("res://src/planet/surface_frame.gd")
@@ -9,10 +9,11 @@ const REDRAW_DISTANCE := 8.0
 const ABOVE := 80.0
 const BELOW := 40.0
 const NOTHING := -10000.0
-const WORLD_LAYER := 1
 
 # The last whole map as the shader parameters of roof_map.gdshaderinc, empty until there is one.
 var parameters := {}
+# The physics layers of what counts as solid.
+var world_layers := 1
 
 var _material: ShaderMaterial
 var _origin := Vector3.INF
@@ -78,10 +79,13 @@ func _draw_row() -> void:
 	var start := _origin + _north * ((_row + 0.5) * cell - SPAN * 0.5)
 	for column in CELLS:
 		var at := start + _east * ((column + 0.5) * cell - SPAN * 0.5)
+		# Physics works in the scene's space; the hit comes back to the planet's.
 		var ray := PhysicsRayQueryParameters3D.create(
-			at + _up * ABOVE, at - _up * BELOW, WORLD_LAYER)
+			to_global(at + _up * ABOVE), to_global(at - _up * BELOW), world_layers)
 		var hit := space.intersect_ray(ray)
-		var height: float = NOTHING if hit.is_empty() else (hit.position - _origin).dot(_up)
+		var height: float = NOTHING
+		if not hit.is_empty():
+			height = (to_local(hit.position) - _origin).dot(_up)
 		_heights[_row * CELLS + column] = height
 
 

@@ -1,6 +1,7 @@
 # A small private 3D world holding one countryball, for portraits in the interface.
 extends SubViewport
 
+const Services := preload("res://src/core/services.gd")
 const Catalog := preload("res://src/character/catalog.gd")
 const Flags := preload("res://src/character/flags.gd")
 const AVATAR := "res://src/character/countryball.gd"
@@ -68,7 +69,7 @@ func _fetch_parts(look: Dictionary) -> void:
 		var pack: Variant = Catalog.item(item).get("pack")
 		if pack is String and not packs.has(pack):
 			packs.append(pack)
-	await Packs.need(packs)
+	await Services.packs().need(packs)
 	if look["flag"] != "":
 		await Flags.texture(look["flag"])
 

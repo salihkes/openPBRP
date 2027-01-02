@@ -10,7 +10,7 @@ from server.accounts import api
 from server.core import config
 from server.core.paths import Folders
 from server.core.state import STATE
-from server.net import plugin_pages, site, sockets, static
+from server.net import plugin_pages, site, sockets, static, visit_files
 from server.net.guard import Guard
 from server.world.plugin_host import PluginError
 from server.worlds import open_site
@@ -52,6 +52,8 @@ def _answer(app, state):
     app[STATE] = state
     app.router.add_get("/ws", sockets.play)
     app.router.add_get("/observe", sockets.observe)
+    app.router.add_get("/visit", sockets.visit)
+    app.router.add_put(visit_files.ROUTE, visit_files.take)
     for module in (api, site, plugin_pages):
         app.add_routes(module.routes())
     app.add_routes(static.content_routes())

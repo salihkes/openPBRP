@@ -17,7 +17,7 @@ var _clicked := []
 
 
 func run() -> void:
-	at_least = 22
+	at_least = 32
 	_game = root.get_node("Game")
 	_smooths_a_walk()
 	_waits_out_a_pause()
@@ -27,6 +27,8 @@ func run() -> void:
 	await _shows_other_players()
 	_lets_them_speak_and_change()
 	await _picks_them()
+	await _leaves_some_to_whoever_shows_them()
+	await _says_where_a_player_is_shown()
 
 
 # A walk east along the equator, reported ten times a second with uneven arrival: [when, point].
@@ -179,6 +181,96 @@ func _picks_them() -> void:
 	await process_frame
 	check.ok(_players.node_for(7) == null and _players.get_child_count() == 0,
 			"leaves when the player does")
+
+
+# What says how far a player is shown says it of any point, for whoever shows one elsewhere.
+func _says_where_a_player_is_shown() -> void:
+	var eye := _camera.global_position
+	var reach: float = _players.shown_range()
+	check.ok(reach > 0.0, "players are shown up to a distance")
+	var away := SurfaceFrame.true_east(Vector3.BACK)
+	check.ok(_players.is_shown_at(eye + away * (reach - 1.0)),
+			"a point within it is one a player is shown at")
+	check.ok(not _players.is_shown_at(eye + away * (reach + 1.0)), "a point beyond it is not")
+	_game.players[12] = _player(12, eye + away * (reach - 1.0))
+	_game.player_joined.emit(_game.players[12])
+	_game.players[13] = _player(13, eye + away * (reach + 1.0))
+	_game.player_joined.emit(_game.players[13])
+	for i in 8:
+		await process_frame
+	check.ok(_players.node_for(12).visible and not _players.node_for(13).visible,
+			"and the balls are shown and hidden by the same rule")
+	await _follows_the_viewers_choice(eye, away, reach)
+	for id: int in [12, 13]:
+		_game.player_left.emit(id)
+		_game.players.erase(id)
+
+
+# The distance is the viewer's own: farther when they say so, and without end when they lift it.
+func _follows_the_viewers_choice(eye: Vector3, away: Vector3, reach: float) -> void:
+	var settings: Node = root.get_node("/root/Settings")
+	settings.override("players_distance", reach + 50.0)
+	check.ok(_players.is_shown_at(eye + away * (reach + 1.0)),
+			"the viewer can show players farther off")
+	for i in 8:
+		await process_frame
+	check.ok(_players.node_for(13).visible, "and the ball beyond the old distance is then shown")
+	settings.clear_override("players_distance")
+	settings.override("players_limited", false)
+	check.ok(is_inf(_players.shown_range()) and _players.is_shown_at(eye + away * 100000.0),
+			"or show them however far they are")
+	settings.clear_override("players_limited")
+	check.near(_players.shown_range(), reach, "and without a choice of theirs it is as it was")
+	for i in 8:
+		await process_frame
+	check.ok(not _players.node_for(13).visible, "the far ball is hidden again")
+
+
+# A player something else shows has no ball here, whenever that is said, until it is unsaid or
+# they leave.
+func _leaves_some_to_whoever_shows_them() -> void:
+	var eye := _camera.global_position
+	var aim := (_spot + HEAD - eye).normalized()
+	_game.players[9] = _player(9, _spot)
+	_game.player_joined.emit(_game.players[9])
+	check.ok(_players.node_for(9) != null, "a player who came is shown as anyone")
+	_players.show_elsewhere(9, true)
+	await process_frame
+	check.ok(_players.node_for(9) == null and _players.get_child_count() == 0,
+			"one that something else shows has no ball")
+	check.same(_players.pick(eye, aim), 0, "and is not picked")
+	_game.players_moved.emit([[9, _spot.x, _spot.y, _spot.z, EAST, 1]])
+	_game.chat_received.emit(9, "Other", "hello")
+	_game.player_joined.emit(_game.players[9])
+	check.same(_players.get_child_count(), 0, "whatever is told of them")
+	# Whoever shows them may name the node that stands where they are: what is heard of them
+	# is heard there, while it is shown.
+	var stands := Node3D.new()
+	root.add_child(stands)
+	_players.stand_elsewhere(9, stands)
+	check.same(_players.node_for(9), stands,
+		"the node named for one shown elsewhere stands for them")
+	check.same(_players.get_child_count(), 0, "and is no ball of this game")
+	stands.visible = false
+	check.same(_players.node_for(9), null, "while it is hidden nothing stands for them")
+	stands.visible = true
+	_players.stand_elsewhere(9, null)
+	check.same(_players.node_for(9), null, "nor once it is taken back")
+	_players.stand_elsewhere(9, stands)
+	stands.free()
+	check.same(_players.node_for(9), null, "nor once it is gone")
+	_players.show_elsewhere(11, true)
+	_game.players[11] = _player(11, _spot)
+	_game.player_joined.emit(_game.players[11])
+	check.same(_players.node_for(11), null, "nor one said so before they came")
+	_players.show_elsewhere(9, false)
+	check.ok(_players.node_for(9) != null, "said otherwise, they are shown here again")
+	_game.player_left.emit(11)
+	_game.player_joined.emit(_game.players[11])
+	check.ok(_players.node_for(11) != null, "and whoever comes after one who left is shown")
+	for id: int in [9, 11]:
+		_game.player_left.emit(id)
+		_game.players.erase(id)
 
 
 func _player(id: int, at: Vector3) -> Dictionary:

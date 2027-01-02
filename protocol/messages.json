@@ -15,6 +15,7 @@
     "id": {"int": [1, 2147483647]},
     "key": {"str": 32, "pattern": "^[a-z0-9_]{1,32}$"},
     "name": {"str": 20, "pattern": "^[A-Za-z0-9_]{3,20}$"},
+    "shown_name": {"str": 27, "pattern": "^[A-Za-z0-9_]{3,20}(@[a-z0-9]{1,6})?$"},
     "password": {"str": 128, "min": 12},
     "recovery_code": {"str": 24, "pattern": "^[a-z0-9-]{8,24}$"},
     "text": {"str": 220, "min": 1},
@@ -32,7 +33,7 @@
     "player": {
       "object": {
         "id": "id",
-        "name": "name",
+        "name": "shown_name",
         "role": "key",
         "look": "look",
         "p": "vec3",
@@ -40,7 +41,15 @@
         "s": "state"
       }
     },
-    "move_row": {"array": "float", "len": 6}
+    "move_row": {"array": "float", "len": 6},
+    "engine": {"object": {"lights_per_object": {"int": [8, 64]}, "renderable_lights": {"int": [32, 128]}}}
+  },
+  "engine": {
+    "about": "What a server asks of the engine that the engine reads only when it starts. Each name stands for one Godot project setting, and the type engine gives the whole numbers it may hold, from the engine's own value upward. A server that asks for nothing is listed with the engine's own values. A client takes only these names and these ranges from a server's entry and ignores anything else; when the engine it runs in was started with other values, it starts the engine again with the server's before it goes there.",
+    "settings": {
+      "lights_per_object": "rendering/limits/opengl/max_lights_per_object",
+      "renderable_lights": "rendering/limits/opengl/max_renderable_lights"
+    }
   },
   "state_bits": {
     "on_floor": 1,
@@ -79,8 +88,8 @@
       "session": "required"
     },
     "GET /api/servers": {
-      "about": "Every server of this site, the main one first. path starts the addresses of a server's requests, socket and assets, and is empty for the main one. music is the SHA-256 of its /assets/loading.mp3, or empty when it has no song.",
-      "reply": {"object": {"servers": {"array": {"object": {"title": {"str": 64, "min": 1}, "description": {"str": 220}, "path": {"str": 33}, "online": {"int": [0, 100000]}, "capacity": {"int": [1, 100000]}, "building": "bool", "music": {"str": 64}}}, "max": 64}}},
+      "about": "Every server of this site, the main one first. path starts the addresses of a server's requests, socket and assets, and is empty for the main one. music is the SHA-256 of its /assets/loading.mp3, or empty when it has no song. engine is what it asks of the engine before the engine starts: see engine.",
+      "reply": {"object": {"servers": {"array": {"object": {"title": {"str": 64, "min": 1}, "description": {"str": 220}, "path": {"str": 33}, "online": {"int": [0, 100000]}, "capacity": {"int": [1, 100000]}, "building": "bool", "music": {"str": 64}, "engine": "engine"}}, "max": 64}}},
       "session": "none"
     },
     "GET /api/status": {
@@ -92,11 +101,13 @@
       "session": "none"
     }
   },
-  "plugins": "A plugin has a server half in server/plugins/<id>/ and may have a client half, a signed code pack named <id>. welcome.plugins lists the enabled plugins that have a client half. GET /api/plugin/<id>/<path> reaches a plugin's own pages and needs a session. The type \"object\" is any JSON object; only plugin data uses it.",
+  "plugins": "A plugin has a server half in server/plugins/<id>/ and may have a client half, a signed code pack named <id>. welcome.plugins lists the enabled plugins that have a client half, and welcome.required the enabled plugins a client must have started to stay: a client that cannot start one, or finds no client half for it, leaves and says why. GET /api/plugin/<id>/<path> reaches a plugin's own pages and needs a session. The type \"object\" is any JSON object; only plugin data uses it.",
+  "visitors": "A server that lists other games under visitors lets their players in at /visit, and takes files from those games for what their players look like and bring. PUT /visit/file/<name> sends one file: <name> is the SHA-256 of its bytes, a dot and its kind, which is glb (a binary glTF 2 that holds everything it needs), png, webp, jpg or json; nothing that can be run is taken. The request carries a grant in the header Authorization: Bearer <grant>, made and signed as a pass is, whose claim is {from, to, file, size, until, nonce}: file is <name> and size the length of the bytes. The server checks the grant, the length, the hash and that the bytes are of the kind named, then serves the file at /assets/blobs/<name>, where packs are; where the server has brotli, a model or json is also kept in a smaller copy for browsers that unpack it. It answers 201 when it kept the file and 200 when it already held it. A pass is never a grant, nor a grant a pass. What visitors say of themselves goes through the gate plugin: server/plugins/gate/messages.json.",
   "build": "The build is a short hash of the client's sources, the contract and the content manifest, written by tools/build/build_id.py into the client (data/build.json) and beside the served page (web/play/build.json). GET /api/status reports the one being served, or an empty string when there is none.",
   "sockets": {
     "/ws": "A signed-in player. The session cookie and the Origin header are checked before the upgrade. A client built for the web adds ?v=<its build>; when that differs from the build the server is serving, the server says so in a kick notice and closes, so a stale page is told to reload. This is a compatibility check, not a security one.",
-    "/observe": "A read-only watcher. It receives welcome, join, leave, moves, chat and look, and anything it sends closes it."
+    "/observe": "A read-only watcher. It receives welcome, join, leave, moves, chat and look, and anything it sends closes it.",
+    "/visit": "A player of another game, who then plays as one signed in at /ws does. Off unless the server's settings list the games it lets in under visitors, each with a mark and the file of its Ed25519 public key. The request carries a pass in the header Authorization: Bearer <pass>; no session or Origin is needed. A pass is base64url(claim) + \".\" + base64url(signature of the claim's bytes), where the claim is JSON {from, to, name, until, nonce}: from is the game's mark, to is this server's address (one of its origins followed by the server's path), name fits the type name, until is a Unix time at most 120 seconds ahead, and nonce is 16 to 64 characters of [A-Za-z0-9_-]. Each pass is taken once. The visitor goes by name@mark, a form no account can register."
   },
   "messages": {
     "move": {
@@ -124,6 +135,7 @@
         "clock": "float",
         "players": {"array": "player", "max": 4096},
         "plugins": {"array": "key", "max": 32},
+        "required": {"array": "key", "max": 32},
         "catalog": {
           "object": {
             "shapes": {"array": "key", "max": 64},
@@ -152,7 +164,7 @@
     },
     "said": {
       "from": "server",
-      "fields": {"id": "id", "name": "name", "text": "text"}
+      "fields": {"id": "id", "name": "shown_name", "text": "text"}
     },
     "looked": {
       "from": "server",

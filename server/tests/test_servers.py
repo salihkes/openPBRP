@@ -10,7 +10,9 @@ from pathlib import Path
 from aiohttp import WSServerHandshakeError
 
 from server.core import config, directory
+from server.main import build
 from server.net import music
+from server.core.state import STATE
 from server.tests.support import PASSWORD, ServerCase, png_bytes, temporary_folders
 
 MAIN = {"id": "first", "title": "First", "description": "The main server"}
@@ -29,8 +31,10 @@ FURTHER = {
         },
         "default_flag": "moon_flag",
         "plugins": [],
+        "engine": {"lights_per_object": 32, "renderable_lights": 64},
     },
 }
+ENGINE_AS_IT_IS = {"lights_per_object": 8, "renderable_lights": 32}
 SONG = b"ID3 a song"
 SONG_SHA = hashlib.sha256(SONG).hexdigest()
 CATALOG = {"shapes": ["ball", "cube"], "moods": ["neutral", "happy"], "items": []}
@@ -76,6 +80,11 @@ class ServersTest(ServerCase):
         self.assertEqual([main["music"], further["music"]], ["", SONG_SHA])
         self.assertEqual([main["description"], further["description"]], ["The main server", ""])
         self.assertNotIn("settings", further)
+
+    async def test_the_list_says_what_each_server_asks_of_the_engine(self):
+        main, further = await self.listed(self.client())
+        self.assertEqual(main["engine"], ENGINE_AS_IT_IS)
+        self.assertEqual(further["engine"], {"lights_per_object": 32, "renderable_lights": 64})
 
     async def test_status_carries_the_servers_own_title(self):
         client = self.client()
@@ -231,6 +240,79 @@ class DirectoryTest(unittest.TestCase):
         for rows in unfit:
             with self.assertRaises(SystemExit, msg=rows):
                 self.load(rows)
+
+
+class EngineSettingsTest(unittest.TestCase):
+    """What a server asks of the engine: two whole numbers, each within its range."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.folders = temporary_folders(Path(temp.name))
+
+    def settings_of(self, *rows):
+        (self.folders.config / directory.FILE).write_text(json.dumps([MAIN, *rows]))
+        return directory.load(self.folders.config, config.load(self.folders.config))
+
+    def asking(self, engine):
+        return {"id": "asking", "title": "Asking", "settings": {"engine": engine}}
+
+    def start(self, *rows):
+        self.settings_of(*rows)
+        app = build(config.load(self.folders.config), self.folders)
+        app[STATE].accounts.db.close()
+
+    def test_a_server_that_asks_for_nothing_gets_the_engine_as_it_is(self):
+        (_, main), (_, further) = self.settings_of({"id": "plain", "title": "Plain"})
+        self.assertEqual(main["engine"], ENGINE_AS_IT_IS)
+        self.assertEqual(further["engine"], ENGINE_AS_IT_IS)
+
+    def test_what_one_server_asks_leaves_the_others_as_they_are(self):
+        (_, main), (_, asking), (_, plain) = self.settings_of(
+            self.asking({"lights_per_object": 32, "renderable_lights": 64}),
+            {"id": "plain", "title": "Plain"},
+        )
+        self.assertEqual(asking["engine"], {"lights_per_object": 32, "renderable_lights": 64})
+        self.assertEqual(main["engine"], ENGINE_AS_IT_IS)
+        self.assertEqual(plain["engine"], ENGINE_AS_IT_IS)
+
+    def test_one_of_the_two_may_be_asked_alone(self):
+        _, (_, asking) = self.settings_of(self.asking({"renderable_lights": 64}))
+        self.assertEqual(asking["engine"], {"lights_per_object": 8, "renderable_lights": 64})
+
+    def test_the_ends_of_the_ranges_are_taken(self):
+        self.start(self.asking({"lights_per_object": 8, "renderable_lights": 32}),
+                   {**self.asking({"lights_per_object": 64, "renderable_lights": 128}),
+                    "id": "most"})
+
+    def test_anything_else_stops_the_start(self):
+        unfit = (
+            {"lights_per_object": 7},
+            {"lights_per_object": 65},
+            {"renderable_lights": 31},
+            {"renderable_lights": 129},
+            {"lights_per_object": 32.0},
+            {"lights_per_object": "32"},
+            {"lights_per_object": True},
+            {"lights_per_object": None},
+            {"lights_per_object": [32]},
+            {"physics_ticks": 120},
+            {"rendering/limits/opengl/max_lights_per_object": 32},
+            [32, 64],
+            32,
+            None,
+        )
+        for engine in unfit:
+            with self.assertRaises(SystemExit, msg=engine):
+                self.start(self.asking(engine))
+
+    def test_the_main_server_is_held_to_the_same_ranges(self):
+        settings = config.load(self.folders.config)
+        for engine in ({"lights_per_object": 65, "renderable_lights": 32},
+                       {"lights_per_object": 8}, {}):
+            settings["engine"] = engine
+            with self.assertRaises(SystemExit, msg=engine):
+                build(settings, self.folders)
 
 
 if __name__ == "__main__":

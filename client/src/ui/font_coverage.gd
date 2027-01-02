@@ -2,12 +2,13 @@
 extends RefCounted
 
 const JsonFile := preload("res://src/core/json_file.gd")
+const Services := preload("res://src/core/services.gd")
 const TABLE := "res://assets/fonts/scripts.json"
 const FONT_PATH := "res://content/%s/%s"
-const BUNDLED_FONTS: Array[FontFile] = [
-	preload("res://assets/fonts/arimo.ttf"),
-	preload("res://assets/fonts/arimo_italic.ttf"),
-]
+const UPRIGHT := "res://assets/fonts/arimo.ttf"
+# Another game's scene, which shows names and speech alone, is not given the italic.
+const BUNDLED := [UPRIGHT, "res://assets/fonts/arimo_italic.ttf"]
+const THEME_FONT := "gui/theme/custom_font"
 const FETCHING := 1
 const ATTACHED := 2
 const WAITING_LIMIT := 32
@@ -25,6 +26,7 @@ static var _fonts := {}
 static var _waiting := []
 static var _attaching := false
 static var _stale := false
+static var _bundled: Array[Font] = []
 
 
 # Starts fetching the fonts this text needs and returns at once; text already on screen
@@ -40,6 +42,14 @@ static func cover(text: String) -> void:
 		_waiting.append(text)
 		if _waiting.size() > WAITING_LIMIT:
 			_waiting.pop_front()
+
+
+# The bundled font for a scene whose theme is not this game's, where nothing else holds it;
+# null at home, where the theme draws with it already.
+static func brought_font() -> Font:
+	if _is_at_home() or not ResourceLoader.exists(UPRIGHT, "FontFile"):
+		return null
+	return _bundled_fonts()[0]
 
 
 # Takes every fetched font away again, as at the start of a visit.
@@ -140,7 +150,7 @@ static func _fetch(pack: String) -> void:
 
 static func _loaded(pack: String) -> Array:
 	var fonts := []
-	if not await Packs.need([pack]):
+	if not await Services.packs().need([pack]):
 		return fonts
 	for file: String in _pack(pack)["fonts"]:
 		var path := FONT_PATH % [pack, file]
@@ -191,11 +201,29 @@ static func _fallbacks() -> Array[Font]:
 	return own + others
 
 
+# True where the project's theme is drawn with the bundled font: in this game itself.
+static func _is_at_home() -> bool:
+	return ProjectSettings.get_setting(THEME_FONT, "") == UPRIGHT
+
+
+# Held from the first call on, so that every later load of the files finds these same fonts.
+static func _bundled_fonts() -> Array[Font]:
+	if not _bundled.is_empty():
+		return _bundled
+	for path: String in BUNDLED:
+		if ResourceLoader.exists(path, "FontFile"):
+			_bundled.append(load(path))
+	return _bundled
+
+
 # The fonts all the game's text is drawn with: the bundled files, which the interface's theme
 # builds on, and the engine's own fallback font, which 3D labels use.
 static func _own_fonts() -> Array[Font]:
 	var fonts: Array[Font] = []
-	fonts.append_array(BUNDLED_FONTS)
+	fonts.append_array(_bundled_fonts())
+	# In another game's scene the theme and the engine's font are that game's to keep.
+	if not _is_at_home():
+		return fonts
 	var theme := ThemeDB.get_project_theme()
 	for font in [ThemeDB.fallback_font, theme.default_font if theme != null else null]:
 		if font != null and not fonts.has(font):

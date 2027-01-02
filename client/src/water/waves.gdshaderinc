@@ -1,4 +1,6 @@
-// Waves on a spherical sheet of water, in metres: swell, ripples, rain rings and swimmers' wakes.
+// Swell, ripples, rain rings and wakes on a sphere of water, in metres in the planet's frame.
+
+#include "res://src/sky/place.gdshaderinc"
 
 const int MAX_WAKES = 24;
 const float WAKE_REACH = 8.85;
@@ -34,9 +36,11 @@ vec2 shelf_currents(vec2 meridian, float latitude_sine) {
 void vertex() {
 	currents = vec4(0.0);
 	if (regional_seas) {
-		vec3 position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-		float radius = length(position);
-		vec3 up = position / max(radius, 0.001);
+		vec3 position = to_planet((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+		vec3 up = position / max(length(position), 0.001);
+		// Every sheet of water is modelled about the planet's centre, so its own vertices give
+		// the height exactly wherever the planet stands.
+		float radius = length(VERTEX);
 		// A dot product with the basin's central meridian crosses the date line continuously.
 		vec2 meridian = up.xz / max(length(up.xz), 0.01);
 		float west = dot(meridian, vec2(-0.45399, -0.89101));
@@ -123,11 +127,11 @@ float wake_ring(float distance, float age, float strength) {
 	return strength * damping * envelope * sin(front * 10.73) * 0.44;
 }
 
-vec3 wake_slope(vec3 world_pos, vec3 n) {
+vec3 wake_slope(vec3 place, vec3 n) {
 	vec3 slope = vec3(0.0);
 	for (int i = 0; i < MAX_WAKES; i++) {
 		if (i >= wake_count) { break; }
-		vec3 offset = world_pos - wake_events[i].xyz;
+		vec3 offset = place - wake_events[i].xyz;
 		float height = dot(offset, n);
 		if (dot(offset, offset) > WAKE_REACH * WAKE_REACH || abs(height) > WAKE_LEVEL_BAND) {
 			continue;
@@ -139,7 +143,7 @@ vec3 wake_slope(vec3 world_pos, vec3 n) {
 	return slope;
 }
 
-// World-space slope of the surface at p (from the planet's centre) with unit normal n.
+// Slope of the surface at p (from the planet's centre) with unit normal n, in the planet's frame.
 // swell is the broad part alone, for a steadier mirror.
 vec3 sheet_slope(vec3 p, vec3 n, float footprint, out vec3 swell, out float wind_force) {
 	vec3 wind = surface_wind - n * dot(surface_wind, n);

@@ -1,7 +1,9 @@
-# Lightning and thunder over a storm, scheduled from the shared clock.
+# Lightning and thunder over a storm, from the shared clock and in the planet's frame.
 extends Node3D
 
 const SkyScript := preload("res://src/sky/sky.gd")
+const Place := preload("res://src/sky/place.gd")
+const WebFrame := preload("res://src/sky/web_frame.gd")
 const WorldBus := preload("res://src/sound/world_bus.gd")
 const BOLT := preload("res://src/weather/thunder.gdshader")
 const CLIPS := ["res://content/sky/thunder_near_a.res", "res://content/sky/thunder_near_b.res",
@@ -11,11 +13,16 @@ const DURATION := 0.43
 const PATCH := 0.1
 const SOUND_SPEED_AT_ZERO := 331.3
 const DRAW_ORDER := -81
+# Metres over which the peal is heard at full strength, and at all.
+const PEAL_UNIT_SIZE := 170.0
+const PEAL_REACH := 2700.0
 
 # Lightning for the cloud shader: xyz in planet radii, w brightness.
 var flash := Vector4.ZERO
 
 var _radius := 0.0
+var _placed := Transform3D.IDENTITY
+var _unit := 1.0
 var _bolt := MeshInstance3D.new()
 var _glow := OmniLight3D.new()
 var _peal := AudioStreamPlayer3D.new()
@@ -44,6 +51,7 @@ func setup(planet_radius: float) -> void:
 	_radius = planet_radius
 	_material.shader = BOLT
 	_material.render_priority = DRAW_ORDER
+	WebFrame.tell(_material)
 	_bolt.name = "Bolt"
 	_bolt.material_override = _material
 	_bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -58,8 +66,8 @@ func setup(planet_radius: float) -> void:
 	add_child(_glow)
 	_peal.name = "Peal"
 	_peal.bus = WorldBus.ensure()
-	_peal.unit_size = 170.0
-	_peal.max_distance = 2700.0
+	_peal.unit_size = PEAL_UNIT_SIZE
+	_peal.max_distance = PEAL_REACH
 	_peal.max_db = -10.0
 	add_child(_peal)
 	for path: String in CLIPS:
@@ -68,6 +76,7 @@ func setup(planet_radius: float) -> void:
 
 # wx is the weather where the viewer stands; daylight runs from 0 at night to 1 by day.
 func update(delta: float, clock: float, eye: Vector3, wx: Dictionary, daylight: float) -> void:
+	_follow_place()
 	var previous := _last_clock
 	_last_clock = clock
 	# A jump in the clock never replays the strokes it skipped.
@@ -82,6 +91,19 @@ func update(delta: float, clock: float, eye: Vector3, wx: Dictionary, daylight: 
 		return
 	_sound()
 	_light()
+
+
+# Takes up where the planet now sits: the engine wants these lengths in the scene's units.
+func _follow_place() -> void:
+	var placed := Place.frame(self)
+	if placed == _placed:
+		return
+	_placed = placed
+	_unit = Place.unit(placed)
+	Place.tell(_material, placed)
+	_glow.omni_range = _radius * SkyScript.CLOUD_FLOOR * 1.85 * _unit
+	_peal.unit_size = PEAL_UNIT_SIZE * _unit
+	_peal.max_distance = PEAL_REACH * _unit
 
 
 func _quench() -> void:
@@ -146,11 +168,11 @@ func _discharge(eye: Vector3, wx: Dictionary, daylight: float) -> void:
 	var cloud := source * (1.0 + top) * _radius
 	var strike := ground * _radius
 	_flash_point = source * (1.0 + top)
-	_bolt.global_position = strike
+	_bolt.position = strike
 	_bolt.mesh = _channel(cloud - strike, right, axis)
-	_glow.global_position = strike.lerp(cloud, 0.62)
-	_peal.global_position = strike.lerp(cloud, 0.2)
-	var distance := eye.distance_to(_peal.global_position)
+	_glow.position = strike.lerp(cloud, 0.62)
+	_peal.position = strike.lerp(cloud, 0.2)
+	var distance := eye.distance_to(_peal.position)
 	_delay = distance / clampf(SOUND_SPEED_AT_ZERO + 0.606 * wx.temperature, 280.0, 390.0)
 	var far := smoothstep(88.0, 670.0, distance)
 	_voice = 2 if far > 0.46 else _rng.randi_range(0, 1)
@@ -182,7 +204,10 @@ func _light() -> void:
 		level = minf(1.0, _strength * (exp(-maxf(0.0, _age - 0.029) * 14.0) + echo))
 	_bolt.visible = level > 0.0
 	_glow.visible = level > 0.0
-	_glow.light_energy = level * clampf(13.0 * pow(_glow.omni_range / 120.0, 0.6), 7.0, 27.0)
+	# The engine dims a light by its distance in the scene's units, raised to its attenuation.
+	_glow.light_energy = level * clampf(
+		13.0 * pow(_glow.omni_range / _unit / 120.0, 0.6), 7.0, 27.0) \
+		* pow(_unit, _glow.omni_attenuation)
 	_material.set_shader_parameter("flash", level)
 	_material.set_shader_parameter("age", _age)
 	var glow := level * _cloud_gain

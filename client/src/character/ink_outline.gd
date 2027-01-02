@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Budget := preload("res://src/core/frame_budget.gd")
+const WebSurface := preload("res://src/sky/web_surface.gd")
 const INK := Color(0.0026, 0.0026, 0.0026)
 const SKIP_META := "no_outline"
 const WIDTH_META := "outline_width"
@@ -27,12 +28,12 @@ static func apply(item: Node3D, width: float) -> void:
 
 
 # The flat black every ink line is drawn in.
-static func material() -> StandardMaterial3D:
+static func material() -> Material:
 	if _ink == null:
 		_ink = StandardMaterial3D.new()
 		_ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_ink.albedo_color = INK
-	return _ink
+	return WebSurface.of(_ink)
 
 
 # Where a node stands inside root, through every node between them.

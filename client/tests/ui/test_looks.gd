@@ -16,7 +16,7 @@ var _looks: Variant
 
 
 func run() -> void:
-	fewest_checks = 38
+	fewest_checks = 42
 	_hud = open("res://src/ui/hud.gd")
 	_looks = load("res://src/ui/looks.gd")
 	await settle()
@@ -64,16 +64,29 @@ func _mood_tiles() -> Control:
 	return part(_hud.get_node("Moods"), "Tiles")
 
 
+# Supply the completed pictures that the headless renderer cannot draw.
+func _check_previews(tiles: Control) -> void:
+	var painter: Node = _hud.get_children().filter(func(n): return n.has_signal("painted"))[0]
+	for mood in Fixtures.MOODS:
+		var preview := {"flag": "italy", "shape": "wide", "mood": mood, "items": []}
+		var picture := GradientTexture1D.new()
+		painter.painted.emit(painter.key_of(preview), picture)
+		var tile := tiles.get_node(mood)
+		var face: TextureRect = tile.find_children("*", "TextureRect", true, false)[0]
+		checks.same(face.texture, picture, "%s shows my flag and shape without items" % mood)
+
+
 func _wears_moods() -> void:
+	game.me["look"] = {"flag": "italy", "shape": "wide", "mood": "happy", "items": ["crown"]}
 	press(_bar, "Moods")
+	await settle()
 	var tiles := _mood_tiles()
 	checks.same(tiles.get_child_count(), 5, "there is a tile for each mood in the catalog")
-	var face: TextureRect = tiles.get_node("sad").find_children("*", "TextureRect", true, false)[0]
-	checks.ok(face.texture != null, "a mood with a drawn face shows it")
+	_check_previews(tiles)
 	checks.ok(tiles.get_node("happy").button_pressed and not tiles.get_node("sad").button_pressed,
 			"the current mood is marked")
 	press(tiles, "sad")
-	checks.same(last_worn(), {"flag": "uk", "shape": "ball", "mood": "sad", "items": []},
+	checks.same(last_worn(), {"flag": "italy", "shape": "wide", "mood": "sad", "items": ["crown"]},
 			"picking a mood wears the whole look with that mood")
 	checks.ok(not _hud.get_node("Moods").visible, "picking a mood closes the menu")
 	_server_agrees()
@@ -144,7 +157,7 @@ func _wears_flags_and_shapes() -> void:
 	checks.ok(not part(_inventory, "Filter").visible, "items filter only appears for items")
 	checks.ok(net.calls.any(func(entry): return entry[0] == "/api/flags"),
 			"flags come from the server")
-	checks.same(_tile("uk").theme_type_variation, "WornTile", "the flag worn is marked")
+	checks.same(_tile("italy").theme_type_variation, "WornTile", "the flag worn is marked")
 	await _choose("germany")
 	checks.ok(last_worn()["flag"] == "germany" and last_worn()["items"].size() == MAX_ITEMS,
 			"choosing a flag wears it and keeps the items")

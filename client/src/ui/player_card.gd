@@ -4,6 +4,7 @@ extends HBoxContainer
 signal close_requested
 signal moved
 
+const Services := preload("res://src/core/services.gd")
 const UiTheme := preload("res://src/ui/ui_theme.gd")
 const FontCoverage := preload("res://src/ui/font_coverage.gd")
 const Looks := preload("res://src/ui/looks.gd")
@@ -45,8 +46,9 @@ func _init(painter: Node) -> void:
 
 
 func _ready() -> void:
-	Game.look_changed.connect(func(id: int, _look: Dictionary): _refresh_if_shown(id))
-	Game.player_left.connect(_refresh_if_shown)
+	var game := Services.game()
+	game.look_changed.connect(func(id: int, _look: Dictionary): _refresh_if_shown(id))
+	game.player_left.connect(_refresh_if_shown)
 
 
 func _input(event: InputEvent) -> void:
@@ -69,8 +71,9 @@ func show_player(id: int) -> void:
 
 
 func refresh() -> void:
-	var player: Variant = Game.players.get(_id)
-	_inventory_button.visible = player != null and _id == Game.me.get("id")
+	var game := Services.game()
+	var player: Variant = game.players.get(_id)
+	_inventory_button.visible = player != null and _id == game.me.get("id")
 	if not player is Dictionary:
 		_name.text = "PLAYER LEFT"
 		_summary.text = "This player is no longer here."

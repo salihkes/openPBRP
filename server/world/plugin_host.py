@@ -6,6 +6,7 @@ from server.accounts.roles import is_role, rank
 from server.core import contract
 
 MESSAGE = "plugin"
+VISITOR_MARK = "@"
 
 
 class PluginError(ValueError):
@@ -35,6 +36,15 @@ class PlayerView:
     @property
     def position(self):
         return self._player.position
+
+    @property
+    def yaw(self):
+        return self._player.yaw
+
+    @property
+    def mark(self):
+        """The mark of the game a visitor came from; empty for a player of this site."""
+        return self._player.name.partition(VISITOR_MARK)[2]
 
 
 def link_of(view, players):
@@ -73,6 +83,21 @@ class Host:
 
     def audit(self, actor_name, action, detail):
         self._hub.audit(self.id, actor_name, action, detail)
+
+    def set_limits(self, player, max_speed=None, height_above=None):
+        """Lets one player move faster or higher than the server's settings; None puts one back."""
+        for limit in (max_speed, height_above):
+            if limit is not None and not (isinstance(limit, (int, float)) and limit > 0):
+                raise PluginError(f"{limit!r} is not a limit")
+        self._hub.set_limits(player, max_speed, height_above)
+
+    def has_file(self, name):
+        """Whether a file another game sent for its visitors is held, by its name <hash>.<kind>."""
+        return self._hub.received is not None and self._hub.received.has(name)
+
+    def place(self, player, position, yaw):
+        """Puts a player where they say they are, whatever their speed; False when outside."""
+        return self._hub.place(player, tuple(position), yaw)
 
     def command(self, name, minimum_role, handler, usage):
         self._hub.add_command(self.id, name, minimum_role, handler, usage)

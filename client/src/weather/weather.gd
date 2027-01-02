@@ -1,9 +1,9 @@
-# The planet's weather: the same for every client from a seed and the shared clock.
+# The planet's weather in its own frame: the same for every client from a seed and the clock.
 extends Node3D
 
 const Quality := preload("res://src/sky/quality.gd")
 const SkyScript := preload("res://src/sky/sky.gd")
-const Ephemeris := preload("res://src/galaxy/ephemeris.gd")
+const Place := preload("res://src/sky/place.gd")
 const WeatherField := preload("res://src/weather/weather_field.gd")
 const Precipitation := preload("res://src/weather/precipitation.gd")
 const Thunder := preload("res://src/weather/thunder.gd")
@@ -11,6 +11,8 @@ const Ambience := preload("res://src/weather/ambience.gd")
 const GroundMoisture := preload("res://src/weather/ground_moisture.gd")
 const SurfaceOverlay := preload("res://src/weather/surface_overlay.gd")
 const Shelter := preload("res://src/weather/shelter.gd")
+const WebFrame := preload("res://src/sky/web_frame.gd")
+const WebSurface := preload("res://src/sky/web_surface.gd")
 const FIELD_SHADER := preload("res://src/weather/weather_field.gdshader")
 const FIELD_SIZE := Vector2i(256, 128)
 const FIELD_INTERVAL := 2.0
@@ -28,8 +30,19 @@ var here := {}
 var shelter := 0.0
 # Lightning for the cloud shader: xyz in planet radii, w brightness.
 var flash := Vector4.ZERO
-# Unit vector to the sun now, for lighting drops and drying the ground. Zero means the ephemeris.
-var sun_direction := Vector3.ZERO
+# Unit vector to the sun in the planet's frame; whoever owns the weather sets it before advance().
+var sun_direction := Vector3.UP
+# Seconds in which the sun comes round to the same place in the sky. The sun of any other
+# moment is the sun now, carried round the polar axis at this rate.
+var solar_day_seconds := 86400.0
+# The star's colour over the Sun's, for the light on falling drops; a sky given this weather
+# keeps it up to date.
+var sun_tint := Vector3.ONE
+# The physics layers of what keeps the weather off whatever is beneath it.
+var world_layers := 1: set = _set_world_layers
+# The Environment whose fog lies over the scene, when it is not the one the scene's world has:
+# a sky that is hosted gives its own here.
+var environment: Environment: set = _set_environment
 
 var _field: WeatherField
 var _viewer: Node3D
@@ -46,6 +59,9 @@ var _roof := Shelter.new()
 var _ground: GroundMoisture
 var _ground_shown := Vector2.ZERO
 var _is_ground_known := false
+# The planet, until its ground has the row that web_frame.gd publishes.
+var _planet: Node3D
+var _is_ground_told := true
 
 
 func _ready() -> void:
@@ -78,12 +94,13 @@ func settle_ground() -> void:
 	_is_ground_known = false
 
 
-# cover, mass, rain, snow, fog, storm, thunder and blizzard from 0 to 1 (rain and snow are the
-# rates falling then), temperature in Celsius, wind along the ground and gust in m/s.
+# cover, mass, rain, snow, fog, storm, thunder and blizzard are 0 to 1, temperature in Celsius,
+# wind and gust in m/s. The sun is as of the last advance().
 func sample(direction: Vector3, clock: float) -> Dictionary:
 	return _field.sample(direction, clock)
 
 
+# The node the weather is felt and seen from, wherever it is in the scene.
 func set_viewer(node: Node3D) -> void:
 	_viewer = node
 
@@ -91,6 +108,10 @@ func set_viewer(node: Node3D) -> void:
 # The planet node, so rain stops at its ground, splashes lie on it, and snow and water lie on
 # what is placed on it.
 func set_ground(planet: Node3D) -> void:
+	_planet = planet
+	_is_ground_told = WebFrame.tell_ground(planet)
+	# What stands on the planet from the start; what is placed later is dressed as it arrives.
+	WebSurface.dress(planet)
 	_precipitation.set_ground(planet)
 	_overlay.set_ground(planet)
 	_precipitation.set_roofs(_overlay.roofs)
@@ -98,18 +119,23 @@ func set_ground(planet: Node3D) -> void:
 
 func advance(clock: float) -> void:
 	_clock = clock
+	if not _is_ground_told and is_instance_valid(_planet):
+		_is_ground_told = WebFrame.tell_ground(_planet)
+	_field.set_sun(sun_direction, clock, solar_day_seconds)
+	_ground.solar_day_seconds = solar_day_seconds
 	if Quality.tier(self, forced_quality) != _tier:
 		_apply_tier()
 	_refresh_chart(clock)
 	if not is_instance_valid(_viewer):
 		return
-	var eye := _viewer.global_position
+	# Everything from here on is worked out in the planet's frame.
+	var eye := Place.frame(self).affine_inverse() * _viewer.global_position
 	var delta := get_process_delta_time()
 	here = _field.sample(eye, clock)
 	_follow_ground(eye, clock, delta)
 	_roof.update(delta, eye)
 	shelter = _roof.cover
-	var light := _light_on_drops(eye.normalized(), clock)
+	var light := _light_on_drops(eye.normalized())
 	_precipitation.update(delta, eye, here, light, shelter)
 	_thunder.update(delta, clock, eye, here, light.daylight)
 	_ambience.update(delta, here, shelter)
@@ -181,11 +207,22 @@ func _refresh_chart(clock: float) -> void:
 	_chart.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
-func _light_on_drops(up: Vector3, clock: float) -> Dictionary:
-	var sun := sun_direction if sun_direction != Vector3.ZERO else Ephemeris.sun_direction(clock)
+func _set_world_layers(layers: int) -> void:
+	world_layers = layers
+	_roof.world_layers = layers
+	_overlay.world_layers = layers
+
+
+func _set_environment(air: Environment) -> void:
+	environment = air
+	_overlay.environment = air
+
+
+func _light_on_drops(up: Vector3) -> Dictionary:
+	var sun := sun_direction
 	var elevation := up.dot(sun)
 	var daylight := smoothstep(-0.10, 0.25, elevation)
 	var cover: float = here.cover
 	var risen := smoothstep(SkyScript.SUNRISE_SINE, 0.036, elevation) * (1.0 - 0.8 * cover)
 	return {"daylight": daylight, "sky_light": lerpf(0.022, 0.37, daylight),
-		"sun_light": SUN_ON_DROPS * risen, "sun_direction": sun}
+		"sun_light": SUN_ON_DROPS * risen * sun_tint, "sun_direction": sun}

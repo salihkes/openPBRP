@@ -3,14 +3,16 @@
 const int MAX_BODIES = 8;
 const float STARS_DROWNED = 0.25;
 
-// Takes celestial directions into the world frame.
+// Takes celestial directions into the planet's frame.
 uniform mat3 star_basis = mat3(1.0);
 uniform vec3 galactic_pole = vec3(-0.198, 0.456, -0.868);
 uniform float star_density = 0.85;
+// The star's angular radius over that of the Sun seen from Earth, for which the disc was drawn.
+uniform float sun_size = 1.0;
 // Angle one pixel covers, in radians: bodies smaller than this are drawn as points.
 uniform float pixel_angle = 0.0015;
 uniform int body_count = 0;
-// xyz direction to the body in the world frame, w angular radius in radians.
+// xyz direction to the body in the planet's frame, w angular radius in radians.
 uniform vec4 body_places[8];
 // rgb colour, w brightness of a body too small to resolve.
 uniform vec4 body_colors[8];
@@ -110,8 +112,8 @@ vec3 bodies(vec3 d, out float cover) {
 	return color;
 }
 
-// Everything behind the air along world direction d, seen from obs (planet radii).
-// sun_direction and LUMA come from air.gdshaderinc, which is included first.
+// Everything behind the air along direction d of the planet's frame, seen from obs (planet radii).
+// sun_direction, sun_tint and LUMA come from air.gdshaderinc, which is included first.
 vec3 heavens(vec3 d, vec3 obs, float in_air, float sun_height, vec3 sky_glow) {
 	vec3 col = vec3(0.00028, 0.00048, 0.00105);
 	// Stars drown as daylight or twilight fills the sky; by day they are not worked out at all.
@@ -133,16 +135,16 @@ vec3 heavens(vec3 d, vec3 obs, float in_air, float sun_height, vec3 sky_glow) {
 	float bend = in_air * 0.0095 * (1.0 - smoothstep(0.0, 0.14, sun_height));
 	vec3 refracted_sun = normalize(sun + bend * up);
 	float chord = length(d - refracted_sun);
-	float disc = 1.0 - smoothstep(0.0044, 0.0058, chord);
+	float disc = 1.0 - smoothstep(0.0044, 0.0058, chord / sun_size);
 	float air_mass = 1.0 / (max(sun_height, 0.0) + 0.035);
 	vec3 beam = exp(-vec3(0.060, 0.132, 0.265) * air_mass * in_air);
 	float optical_radius = 1.0 + max(length(obs) - 1.0, 0.0) * OPTICAL_HEIGHT_SCALE;
 	float dip = sqrt(max(0.0, 1.0 - 1.0 / (optical_radius * optical_radius)));
 	float above_limb = mix(1.0, smoothstep(-0.001, 0.001, dot(up, d) + dip), in_air);
-	col += vec3(1.0, 0.96, 0.90) * beam * 28.0 * disc * above_limb * (1.0 - body_cover);
+	col += vec3(1.0, 0.96, 0.90) * beam * 28.0 * disc * above_limb * (1.0 - body_cover) * sun_tint;
 	// Outside the air the sun keeps a corona instead of an aureole.
 	float corona = 0.65 / (1.0 + pow(chord / 0.015, 2.2));
-	col += vec3(1.0, 0.96, 0.88) * corona * 1.6 * (1.0 - in_air) * (1.0 - body_cover);
+	col += vec3(1.0, 0.96, 0.88) * corona * 1.6 * (1.0 - in_air) * (1.0 - body_cover) * sun_tint;
 
 	// A bright inner aureole and a broad warm shoulder, visible before the disc rises.
 	float clearance = sun_height + bend + dip;

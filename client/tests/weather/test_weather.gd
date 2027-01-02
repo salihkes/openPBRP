@@ -8,10 +8,12 @@ const Checks := preload("res://tests/support/checks.gd")
 const RADIUS := 637.494
 const CLOCK := 1798243200.0
 const JUNE := 1782043200.0
+const DAY := 86400.0
+const TROPIC := 23.4
 const UNIT_KEYS := ["cover", "mass", "rain", "snow", "fog", "storm", "thunder", "blizzard"]
 const SCALAR_KEYS := ["cover", "mass", "rain", "snow", "fog", "storm", "thunder", "blizzard",
 	"temperature", "gust"]
-const EXPECTED_CHECKS := 44650
+const EXPECTED_CHECKS := 44656
 
 var _check := Checks.new()
 
@@ -22,6 +24,7 @@ func _init() -> void:
 	_test_seam()
 	_test_poles()
 	_test_seasons()
+	_test_given_sun()
 	_test_thunder_schedule()
 	_check.finish(self, "weather", EXPECTED_CHECKS)
 
@@ -86,13 +89,36 @@ func _test_poles() -> void:
 			_check.ok(_gap(at_pole, ring) < 0.01, "weather is continuous at latitude %.0f" % pole)
 
 
-# The weather takes its seasons from the game's own sun.
+# The weather takes its seasons from the sun its owner gives it, and from no other.
 func _test_seasons() -> void:
 	var field := WeatherField.new(99, RADIUS)
+	field.set_sun(Frame.direction(TROPIC, 0.0), JUNE, DAY)
 	var june := _mean_temperature(field, 60.0, JUNE) - _mean_temperature(field, -60.0, JUNE)
+	field.set_sun(Frame.direction(-TROPIC, 0.0), CLOCK, DAY)
 	var december := _mean_temperature(field, 60.0, CLOCK) - _mean_temperature(field, -60.0, CLOCK)
 	_check.ok(june > 8.0, "the north is the warmer half in June (by %.1f degrees)" % june)
 	_check.ok(december < -8.0, "the south is the warmer half in December (by %.1f)" % -december)
+
+
+# The sun of any other moment is the sun given, carried round the polar axis once a solar day.
+func _test_given_sun() -> void:
+	var field := WeatherField.new(99, RADIUS)
+	var still := Frame.direction(10.0, 40.0)
+	_check.same(field.sun_at(CLOCK), Vector3.UP, "with no sun given it stands over the pole")
+	field.set_sun(still, CLOCK, DAY)
+	_check.same(field.sun_at(CLOCK), still, "the sun now is the sun given")
+	var west := Frame.direction(10.0, -50.0)
+	_check.ok(field.sun_at(CLOCK + DAY * 0.25).distance_to(west) < 1e-5,
+		"a quarter of a day on it stands a quarter turn to the west")
+	_check.ok(field.sun_at(CLOCK - DAY).distance_to(still) < 1e-5, "a day ago it stood here too")
+	var warm := field.sample(still, CLOCK)
+	field.set_sun(-still, CLOCK, DAY)
+	var cold := field.sample(still, CLOCK)
+	_check.ok(warm.temperature > cold.temperature + 5.0, "the air is warmer under the sun given")
+	field.set_sun(still, CLOCK, DAY * 0.5)
+	_check.ok(field.sun_at(CLOCK + DAY * 0.25).distance_to(-still.reflect(Vector3.UP)) > 1.0
+		and field.sun_at(CLOCK + DAY * 0.5).distance_to(still) < 1e-5,
+		"a shorter solar day brings it round sooner")
 
 
 func _mean_temperature(field: WeatherField, latitude: float, from: float) -> float:

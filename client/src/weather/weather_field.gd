@@ -1,7 +1,6 @@
-# Weather anywhere on the planet from twelve travelling pressure waves: seed and clock in, no state.
+# Weather anywhere on the planet from twelve travelling pressure waves, a seed, clock and sun.
 extends RefCounted
 
-const Ephemeris := preload("res://src/galaxy/ephemeris.gd")
 const WAVE_COUNT := 12
 const BAND_SIZE := 4
 const BAND_WAVENUMBERS := [2.8, 6.4, 12.6]
@@ -17,6 +16,10 @@ var wave_vectors := PackedVector3Array()
 var _phases := PackedFloat64Array()
 var _frequencies := PackedFloat64Array()
 var _phase_offset := 0.0
+var _sun := Vector3.UP
+# The moment the sun stood there; until one is given the sun stands still.
+var _sun_clock := INF
+var _solar_day := 86400.0
 
 
 func _init(seed: int, planet_radius: float) -> void:
@@ -31,6 +34,21 @@ func _init(seed: int, planet_radius: float) -> void:
 		_phases.append(rng.randf() * TAU)
 		var period: float = BAND_PERIODS[band] * rng.randf_range(0.62, 1.38)
 		_frequencies.append(TAU / period * CLIMATE.w)
+
+
+# Tells the field where the sun stands at a moment of the clock, as a unit vector, and the
+# seconds it takes to come round. The field knows of no sun but this one.
+func set_sun(direction: Vector3, clock: float, solar_day_seconds: float) -> void:
+	_sun = direction
+	_sun_clock = clock
+	_solar_day = solar_day_seconds
+
+
+# Where the sun stands at any moment: the sun last given, carried round the polar axis.
+func sun_at(clock: float) -> Vector3:
+	if clock == _sun_clock or not is_finite(_sun_clock):
+		return _sun
+	return _sun.rotated(NORTH, TAU * (_sun_clock - clock) / _solar_day)
 
 
 # Wave vectors with each wave's phase at clock in w, as the field shader takes them.
@@ -84,7 +102,7 @@ func ground_inputs(direction: Vector3, clock: float) -> Dictionary:
 # Pressure, humidity, precipitation and temperature of the air over a place.
 func _air(up: Vector3, clock: float) -> Dictionary:
 	var air := _pressure(up, modes(clock))
-	var sun := Ephemeris.sun_direction(clock)
+	var sun := sun_at(clock)
 	air["solar"] = clampf(sun.dot(up), -1.0, 1.0)
 	air["humid"] = CLIMATE.x + air.pressure
 	air["precip"] = smoothstep(0.565, 0.86, air.humid) * CLIMATE.z

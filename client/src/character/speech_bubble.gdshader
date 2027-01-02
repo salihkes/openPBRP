@@ -2,12 +2,21 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
+#include "res://src/sky/display.gdshaderinc"
+#include "res://src/sky/web_frame.gdshaderinc"
+
 uniform vec2 panel_size = vec2(1.0, 0.5);
 uniform float corner = 0.056;
 uniform float rim = 0.007;
 uniform float tail = 0.063;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 uniform vec4 fill : source_color = vec4(1.0);
 uniform vec4 ink : source_color = vec4(0.141, 0.216, 0.278, 1.0);
+#else
+// As given, display-encoded, as the web's shader has them; the shader decodes their mix.
+uniform vec4 fill = vec4(1.0);
+uniform vec4 ink = vec4(0.141, 0.216, 0.278, 1.0);
+#endif
 uniform float fade = 1.0;
 
 void vertex() {
@@ -27,4 +36,8 @@ void fragment() {
 	float rimmed = smoothstep(-rim - soft, -rim + soft, edge);
 	ALBEDO = mix(fill.rgb, ink.rgb, rimmed);
 	ALPHA = inside * fade;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	// Shown, fogged and blended as the web's encoded frame does it.
+	ALBEDO = frame_show_fogged(display_decode(ALBEDO), VERTEX, mat3(INV_VIEW_MATRIX));
+#endif
 }

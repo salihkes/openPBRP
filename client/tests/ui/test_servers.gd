@@ -18,10 +18,12 @@ var _chosen := []
 
 
 func run() -> void:
-	fewest_checks = 30
+	fewest_checks = 44
 	await _shows_every_server()
 	await _follows_the_list()
 	await _chooses_the_only_server()
+	await _chooses_the_awaited_server()
+	await _shows_a_server_being_opened()
 	await _tries_again()
 	_counts_bars()
 	_reads_addresses()
@@ -62,6 +64,47 @@ func _chooses_the_only_server() -> void:
 	net.replies["/api/servers"] = Fixtures.servers_reply(Fixtures.SERVERS.slice(0, 1))
 	await _start()
 	checks.same(_chosen, [Fixtures.SERVERS[0]], "the only server is chosen at once")
+	await close(_screen)
+
+
+# As after the engine was started again for a server the player had already chosen.
+func _start_awaiting(path: String) -> void:
+	_chosen.clear()
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	_screen = load(LIST).new()
+	_screen.awaited = {"path": path, "title": "Awaited"}
+	_screen.chosen.connect(_chosen.append)
+	layer.add_child(_screen)
+	checks.same(part(_screen, "Status").text, "Opening Awaited…", "a server awaited is named")
+	checks.ok(not part(_screen, "Rows").visible, "in place of the list")
+	await settle(5)
+
+
+func _chooses_the_awaited_server() -> void:
+	net.replies["/api/servers"] = Fixtures.servers_reply(Fixtures.SERVERS)
+	await _start_awaiting("/second")
+	checks.same(_chosen, [Fixtures.SERVERS[1]], "the server awaited is chosen at once")
+	await close(_screen)
+	await _start_awaiting("")
+	checks.same(_chosen, [Fixtures.SERVERS[0]], "so is the main one, whose path is empty")
+	await close(_screen)
+	await _start_awaiting("/gone")
+	checks.same(_chosen, [], "a server that is no longer listed is not chosen")
+	checks.ok(part(_screen, "Rows").visible, "and the player chooses from the list")
+	checks.same(_rows().size(), 3, "which shows every server")
+	_screen.arrive()
+	await settle(5)
+	checks.same(_chosen, [], "asking again chooses nothing either")
+	await close(_screen)
+
+
+func _shows_a_server_being_opened() -> void:
+	await _start()
+	_screen.open(Fixtures.SERVERS[1])
+	checks.ok(not part(_screen, "Rows").visible, "a server being opened takes the list away")
+	checks.same(part(_screen, "Status").text, "Opening Second…", "and is named")
+	checks.ok(part(_screen, "Status").visible, "where the player sees it")
 	await close(_screen)
 
 

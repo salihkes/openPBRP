@@ -18,7 +18,7 @@ var _view: Viewport
 
 
 func run() -> void:
-	fewest_checks = 622
+	fewest_checks = 634
 	for width in WIDTHS:
 		await _keeps_buttons_touchable(width)
 	for size in SIZES:
@@ -26,6 +26,7 @@ func run() -> void:
 		await _keeps_the_corner_clear(size)
 		await _fits_onboarding(size)
 	await _works_by_synthetic_mouse()
+	await _browses_moods()
 
 
 func _start(size: Vector2i) -> void:
@@ -194,3 +195,54 @@ func _drags_the_card() -> void:
 	checks.ok(Fixtures.stand_in_under(portrait).rotation.y > 0.5,
 			"dragging the portrait turns the countryball")
 	checks.ok(card.position.is_equal_approx(CARD_EDGE), "turning the portrait leaves the card be")
+
+
+func _browses_moods() -> void:
+	for i in 40:
+		packs.catalog_entries["moods"]["extra_%d" % i] = {"label": "Extra %d" % i}
+	var phone := Vector2i(360, 640)
+	await _start(phone)
+	var menu: Control = _hud.get_node("Moods")
+	press(_bar, "Moods")
+	await settle(4)
+	_on_screen(menu, "a long mood menu")
+	var tiles := part(menu, "Tiles")
+	var last := tiles.get_child(-1) as Button
+	checks.ok(not menu.scroll.get_global_rect().intersects(last.get_global_rect()),
+			"a long list scrolls under the heading")
+	_scroll_down(center_of(tiles.get_child(0)))
+	await settle()
+	checks.ok(menu.scroll.scroll_vertical > 0, "the wheel scrolls over a mood tile")
+	menu.scroll.scroll_vertical = int(menu.scroll.get_v_scroll_bar().max_value)
+	await settle()
+	checks.ok(menu.scroll.get_global_rect().encloses(last.get_global_rect()),
+			"the last mood fits on screen")
+	click(center_of(last), _view)
+	checks.same(last_worn().get("mood"), "extra_39", "the last mood can be picked")
+	game.me["look"] = last_worn()
+	menu.scroll.scroll_vertical = 0
+	press(_bar, "Moods")
+	await settle(4)
+	last = tiles.get_child(-1)
+	checks.ok(last.button_pressed, "the worn mood is marked when the menu reopens")
+	checks.ok(menu.scroll.get_global_rect().encloses(last.get_global_rect()),
+			"the menu opens at the chosen mood")
+	for size in [Vector2i(844, 390), phone]:
+		_view.size = size
+		await settle(4)
+		_on_screen(menu, "the mood menu after turning the phone")
+		checks.ok(menu.scroll.get_global_rect().encloses(last.get_global_rect()),
+				"the chosen mood stays visible at %s" % size)
+	click(center_of(menu.close), _view)
+	checks.ok(not menu.visible, "the mood menu closes without another choice")
+	await close(_hud)
+
+
+func _scroll_down(at: Vector2) -> void:
+	move_mouse(at, _view)
+	var wheel := InputEventMouseButton.new()
+	wheel.position = at
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	for pressed in [true, false]:
+		wheel.pressed = pressed
+		_view.push_input(wheel)

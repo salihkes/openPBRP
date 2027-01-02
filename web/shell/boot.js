@@ -5,6 +5,8 @@
   const overlay = document.getElementById('status');
   const progress = document.getElementById('status-progress');
   const notice = document.getElementById('status-notice');
+  // The engine reads this file, beside its main pack, over the project's own settings.
+  const SETTINGS_FILE = 'override.cfg';
   let starting = true;
 
   function show(mode) {
@@ -50,6 +52,15 @@
       .catch((reason) => console.warn('Content will not be kept on this device:', reason));
   }
 
+  // Puts what the last server picked asks of the engine where the engine looks when it starts.
+  function prepare(engine) {
+    const settings = window.engineStart ? window.engineStart.file() : '';
+    if (settings === '') {
+      return Promise.resolve();
+    }
+    return engine.preloadFile(new TextEncoder().encode(settings).buffer, SETTINGS_FILE);
+  }
+
   const missing = Engine.getMissingFeatures({ threads });
   if (missing.length !== 0) {
     fail('This browser cannot run the game. Missing: ' + missing.join(', '));
@@ -57,5 +68,6 @@
   }
   show('progress');
   keepContent();
-  new Engine(config).startGame({ onProgress: report }).then(finish, fail);
+  const engine = new Engine(config);
+  prepare(engine).then(() => engine.startGame({ onProgress: report })).then(finish, fail);
 }());

@@ -40,6 +40,8 @@ class Plugins:
         self.radius = world.config["radius"]
         self.frame_bytes = world.rules.limits["plugin_frame_bytes"]
         self.commands = {}
+        # The store of files other games sent for their visitors, once the server has one.
+        self.received = None
         self.loaded = {}
         self._folders = folders
         self._key = re.compile(world.rules.types["key"]["pattern"])
@@ -54,6 +56,13 @@ class Plugins:
         """The enabled plugins that have a client half: a code pack of the same name."""
         packs = self.world.catalog.code_packs()
         return [plugin_id for plugin_id in self.loaded if plugin_id in packs]
+
+    def required(self):
+        """The plugins a client must have started to stay; one with no pack lets nobody stay."""
+        return [
+            plugin_id for plugin_id, plugin in self.loaded.items()
+            if getattr(plugin.hooks, "required", False) is True
+        ]
 
     async def start(self):
         """Starts every plugin; one that cannot start is an error for the whole server."""
@@ -113,6 +122,20 @@ class Plugins:
             link = link_of(view, self.world.players)
             if link is not None:
                 link.send(text)
+
+    def set_limits(self, view, max_speed, height_above):
+        player = self._present(view)
+        if player is not None:
+            player.max_speed, player.height_above = max_speed, height_above
+
+    def place(self, view, position, yaw):
+        player = self._present(view)
+        return player is not None and self.world.place(player, position, yaw)
+
+    def _present(self, view):
+        """The player behind a view, or None once they have left."""
+        player = view._player
+        return player if self.world.players.get(player.id) is player else None
 
     def audit(self, plugin_id, actor_name, action, detail):
         action = f"{plugin_id}.{action}"[:LONGEST_AUDIT]

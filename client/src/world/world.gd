@@ -9,6 +9,7 @@ signal ground_awaited
 const Budget := preload("res://src/core/frame_budget.gd")
 const Ephemeris := preload("res://src/galaxy/ephemeris.gd")
 const GalaxyMap := preload("res://src/galaxy/galaxy_map.gd")
+const SkySource := preload("res://src/galaxy/sky_source.gd")
 const PlanetSky := preload("res://src/sky/sky.gd")
 const Weather := preload("res://src/weather/weather.gd")
 const Water := preload("res://src/water/water.gd")
@@ -20,6 +21,8 @@ const Hud := preload("res://src/ui/hud.gd")
 const UiTheme := preload("res://src/ui/ui_theme.gd")
 const Xr := preload("res://src/xr/xr.gd")
 const Plugins := preload("res://src/plugins/plugins.gd")
+const Solids := preload("res://src/core/solids.gd")
+const WebSurface := preload("res://src/sky/web_surface.gd")
 const Sounds := preload("res://src/sound/sounds.gd")
 const DebugReadout := preload("res://src/world/debug_readout.gd")
 const MAP_SCENE := "res://content/%s/%s.tscn"
@@ -27,11 +30,13 @@ const DETAIL_BY_QUALITY := [0.5, 0.75, 1.0]
 const SLOW_INTERVAL := 1.0
 const NOTICE_WARN := "warn"
 const MAP_FAILED := "This world's map could not be downloaded."
+const PLUGIN_FAILED := "This server needs a plugin that could not be loaded."
 
 # Why the server turned us away, when it said.
 var refusal := ""
 
 var _planet: Node3D
+var _sky_source: SkySource
 var _sky: Node3D
 var _weather: Node3D
 var _water: Node3D
@@ -47,6 +52,7 @@ var _sounds: Node
 var _readout: Label
 var _touch_shown := false
 var _since_slow := SLOW_INTERVAL
+var _solids_seen := -1
 
 
 func _process(delta: float) -> void:
@@ -57,11 +63,15 @@ func _process(delta: float) -> void:
 	if _sky == null:
 		return
 	var clock := Game.clock()
-	var sun := Ephemeris.sun_direction(clock)
+	var sun := _sky_source.sun_direction(clock)
 	_sky.sun_direction = sun
-	_sky.star_basis = Ephemeris.star_basis(clock)
+	_sky.star_basis = _sky_source.star_basis(clock)
 	_sky.set_viewer(eye)
 	_weather.sun_direction = sun
+	if _solids_seen != Solids.revision:
+		# Rain stops at whatever keeps it off: the world's own shapes, and those given since.
+		_solids_seen = Solids.revision
+		_weather.world_layers = Solids.cover()
 	_weather.advance(clock)
 	_water.advance(clock, sun)
 	_since_slow += delta
@@ -91,18 +101,36 @@ func start() -> bool:
 		Game.leave()
 		return false
 	Ephemeris.load_data()
+	_sky_source = SkySource.new(Packs.catalog())
 	ground_awaited.emit()
 	await _stand_ready()
 	_build_air()
 	_build_players()
+	await _warm_shaders()
 	_build_interface()
 	_build_xr()
 	_build_sounds()
-	_start_plugins()
+	if not await _start_plugins():
+		refusal = PLUGIN_FAILED
+		Game.leave()
+		return false
 	_player.teleport(Game.me["p"], Game.me["yaw"])
 	Game.entered.connect(_on_rejoined)
 	Settings.changed.connect(_on_setting_changed)
 	return true
+
+
+# Still behind the loading screen, before anything of the interface shows: the shaders that the
+# map's lamps are summed by are made, so that no frame of the world has them to make.
+func _warm_shaders() -> void:
+	var districts := _planet.get_node_or_null("Districts")
+	if districts == null or not WebSurface.is_needed():
+		return
+	var arrival: Vector3 = Game.me["p"]
+	if not arrival.is_finite() or arrival.is_zero_approx():
+		arrival = _player.global_position
+	await districts.note_shaders_near(arrival)
+	await WebSurface.warmed(self)
 
 
 func _join() -> bool:
@@ -149,6 +177,7 @@ func _build_air() -> void:
 	add_child(_sky)
 	_sky.setup(_planet.radius, _planet.tall_peaks)
 	_sky.set_weather(_weather)
+	_sky_source.settle(_sky, _weather)
 	_water = Water.new()
 	add_child(_water)
 	_water.setup(_planet)
@@ -214,11 +243,11 @@ func _build_sounds() -> void:
 	_sounds.setup(_player, _players, _interface, _water)
 
 
-# Plugins load in the background; the world does not wait for them.
-func _start_plugins() -> void:
+# False when a plugin the server requires could not start; the others load in the background.
+func _start_plugins() -> bool:
 	var plugins := Plugins.new()
 	add_child(plugins)
-	plugins.start({
+	return await plugins.start({
 		"planet": _planet,
 		"player": _player,
 		"players": _players,
@@ -243,7 +272,8 @@ func _eye() -> Vector3:
 
 
 func _update_slowly(clock: float) -> void:
-	_sky.set_bodies(Ephemeris.sky_bodies(clock))
+	_sky.set_bodies(_sky_source.sky_bodies(clock))
+	_sky_source.tend(_sky, clock)
 	var here: Dictionary = _weather.here
 	_planet.set_terrain_parameter(&"local_rain", here["rain"])
 	_planet.set_terrain_parameter(&"ground_wetness", here["wetness"])

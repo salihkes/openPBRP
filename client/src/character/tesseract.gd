@@ -3,6 +3,9 @@ extends Node3D
 
 const Shapes := preload("res://src/character/shapes.gd")
 const Fitting := preload("res://src/character/fitting.gd")
+const Services := preload("res://src/core/services.gd")
+const WebFrame := preload("res://src/sky/web_frame.gd")
+const WebSurface := preload("res://src/sky/web_surface.gd")
 const FACE_SHADER := preload("res://src/character/tesseract_faces.gdshader")
 const EYE_SHADER := preload("res://src/character/tesseract_eyes.gdshader")
 const EXTENT := 2.0
@@ -43,6 +46,8 @@ var face_mount := Node3D.new()
 
 var _rig := Node3D.new()
 var _beam_material := StandardMaterial3D.new()
+# What the beams are drawn with: the material itself on the web.
+var _beam_shown: Material
 var _cells: Array[ShaderMaterial] = []
 
 
@@ -53,16 +58,19 @@ func _init() -> void:
 	_rig.add_child(top_mount)
 	_rig.add_child(face_mount)
 	_beam_material.roughness = BEAM_ROUGHNESS
-	_beam_material.next_pass = _ink_pass()
+	_beam_material.next_pass = WebSurface.fresh(_ink_pass())
+	_beam_shown = WebSurface.fresh(_beam_material)
 	_add_frame(_beams)
 	_add_frame(_joints)
 	eye_material.shader = EYE_SHADER
+	WebFrame.tell(eye_material)
 	eye_material.render_priority = 1
 	_set_projection(eye_material)
 
 
 func _process(_delta: float) -> void:
-	var angle := fposmod(Game.clock() * TURN_SPEED, TAU)
+	var clock: float = Services.game().clock()
+	var angle := fposmod(clock * TURN_SPEED, TAU)
 	if _stamp != Engine.get_process_frames():
 		_stamp = Engine.get_process_frames()
 		_pose_frame(angle)
@@ -87,6 +95,7 @@ func build_cells(ball: Mesh, opacity: float) -> void:
 	for w: float in [1.0, -1.0]:
 		var material := ShaderMaterial.new()
 		material.shader = FACE_SHADER
+		WebFrame.tell(material)
 		material.set_shader_parameter("cell_w", w)
 		material.set_shader_parameter("opacity", clampf(opacity, 0.0, 1.0))
 		_set_projection(material)
@@ -104,6 +113,7 @@ func set_flag(flag: Texture2D, flag_setter: Callable) -> void:
 	for material in _cells:
 		flag_setter.call(material)
 	_beam_material.albedo_color = _accent(flag).lerp(Color.WHITE, BEAM_LIGHTEN)
+	WebSurface.update(_beam_material, _beam_shown)
 
 
 func set_eye_texture(eyes: Texture2D) -> void:
@@ -160,7 +170,7 @@ static func _set_projection(material: ShaderMaterial) -> void:
 func _add_frame(multi: MultiMesh) -> void:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = multi
-	node.material_override = _beam_material
+	node.material_override = _beam_shown
 	_rig.add_child(node)
 
 

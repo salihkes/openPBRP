@@ -83,12 +83,19 @@ func _test_wakes() -> void:
 func _test_own_sea() -> void:
 	var sea: MeshInstance3D = _water.get_node_or_null("Sea")
 	_check.ok(sea != null, "a sea is laid when the planet makes none")
+	# A scene may hold the water of other planets, which is not ours to dress.
+	var foreign := MeshInstance3D.new()
+	foreign.mesh = QuadMesh.new()
+	foreign.add_to_group(Water.GROUP)
+	root.add_child(foreign)
 	var lake := MeshInstance3D.new()
 	lake.mesh = QuadMesh.new()
 	lake.add_to_group(Water.GROUP)
-	root.add_child(lake)
+	_planet.add_child(lake)
 	_check.ok(lake.material_override != null and lake.material_override == sea.material_override,
-		"a surface added later is dressed at once")
+		"a surface the planet adds later is dressed at once")
+	_water.advance(0.0, Vector3.UP)
+	_check.ok(foreign.material_override == null, "water outside our planet is left alone")
 	# The water looks for the planet's own surfaces a couple of times a second.
 	for i in SCAN_WAIT_FRAMES:
 		if _water.get_node_or_null("Sea") == null:

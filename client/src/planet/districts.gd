@@ -7,6 +7,9 @@ signal piece_placed(piece: Node3D)
 
 const JsonFile := preload("res://src/core/json_file.gd")
 const Budget := preload("res://src/core/frame_budget.gd")
+const PlanetSpace := preload("res://src/core/planet_space.gd")
+const WebSurface := preload("res://src/sky/web_surface.gd")
+const Lamps := preload("res://src/planet/lamps.gd")
 # Marks a piece for the weather to leave alone: indoors, or ground that takes it by itself.
 const META_EXPOSED := &"weather"
 const INDEX := "districts.json"
@@ -25,6 +28,8 @@ const SOLID := "solid"
 # Rock with a passage through it, solid too but in sight from farther off.
 const GROUND := "ground"
 const ROOMS := "rooms"
+# How the packs that hold a region's materials are named (tools/districts_export.gd).
+const MATERIALS := "_materials"
 
 # Farther than this a building shows its simplified outside. Nothing is given up, only hidden.
 var draw_distance := INF
@@ -43,6 +48,10 @@ var _in_flight := 0
 var _since := REASSESS
 # Until there is ground to arrive on, only what stands underfoot is fetched and loaded.
 var _waits_for_ground := false
+# Whether the server's lamps light by the lamps' texture, asked as the first piece arrives:
+# where they do not, nothing of it is run, and pieces arrive exactly as they did.
+var _lights_by_texture := false
+var _is_light_asked := false
 
 
 class Piece:
@@ -90,9 +99,16 @@ func _ready() -> void:
 		_planet.surface_ready.connect(_on_surface_ready, CONNECT_ONE_SHOT)
 
 
+func _exit_tree() -> void:
+	if _lights_by_texture:
+		Lamps.clear()
+
+
 func _process(delta: float) -> void:
 	if _districts.is_empty():
 		return
+	if _lights_by_texture:
+		Lamps.place(global_transform.affine_inverse())
 	_since += delta
 	if _since >= REASSESS:
 		_since = 0.0
@@ -277,11 +293,49 @@ func _load(piece: Piece) -> void:
 	if piece.kind in [ROOMS, GROUND]:
 		piece.node.set_meta(META_EXPOSED, false)
 	add_child(piece.node, false, Node.INTERNAL_MODE_BACK)
+	if not _is_light_asked:
+		_is_light_asked = true
+		_lights_by_texture = Lamps.is_on()
+	if _lights_by_texture:
+		Lamps.take(piece.node, self)
+	PlanetSpace.fit_lights(piece.node, self)
+	WebSurface.dress(piece.node)
 	if piece.kind == GROUND:
 		_planet.add_volume(piece.node)
 	piece_placed.emit(piece.node)
 	for district in _districts:
 		_show(district)
+
+
+# Awaited behind a loading screen: the shaders of the materials shown around a point are noted
+# for WebSurface.warmed(), their packs fetched first. Far from every piece, the nearest's are.
+func note_shaders_near(point: Vector3) -> void:
+	if not WebSurface.is_needed():
+		return
+	var ids := _materials_near(point)
+	var packs := get_node_or_null(PACKS)
+	if packs != null and not packs.is_local() and not await packs.need(ids):
+		return
+	for id: String in ids:
+		await WebSurface.warm(content_folder.path_join(id))
+
+
+# The packs of materials needed by the pieces in reach of a point, else by the nearest piece.
+func _materials_near(point: Vector3) -> Array:
+	var ids := []
+	var nearest: Piece = null
+	for piece in _pieces:
+		var needed := piece.packs.filter(func(id: String) -> bool: return id.ends_with(MATERIALS))
+		if needed.is_empty():
+			continue
+		var gap := _gap(piece, point)
+		if nearest == null or gap < _gap(nearest, point):
+			nearest = piece
+		if gap < _reach[piece.kind]:
+			ids.append_array(needed.filter(func(id: String) -> bool: return not ids.has(id)))
+	if ids.is_empty() and nearest != null:
+		ids = nearest.packs.filter(func(id: String) -> bool: return id.ends_with(MATERIALS))
+	return ids
 
 
 # Shows every full piece of a close district; the simplified outside, else the outline, stands in
@@ -306,3 +360,5 @@ func _show(district: District) -> void:
 func _set_shown(piece: Piece, is_shown: bool) -> void:
 	if piece != null and piece.node != null:
 		piece.node.visible = is_shown
+		if _lights_by_texture:
+			Lamps.show(piece.node, is_shown)
